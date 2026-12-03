@@ -72,6 +72,13 @@
     window.location.protocol === 'file:' ||
     window.location.hostname.endsWith('github.io');
 
+  const LEGACY_FAKE_IDS = new Set([
+    'b-fern-porto', 'b-sora-kyoto', 'b-elias-reykjavik', 'b-clara-toronto',
+    'b-mira-nov24', 'b-mira-nov19', 'b-mira-nov12', 'b-mira-nov06',
+    'b-mira-nov05', 'b-mira-nov02', 'b-mira-nov01', 'b-mira-dec01',
+  ]);
+  let oceanUnsubscribe = null;
+
   async function initFirebase() {
     if (!window.firebase || !window.firebase.firestore) return false;
     try {
@@ -89,13 +96,8 @@
         }
       }
       const db = window.firebase.firestore();
-      const snap = await db.collection('bottles').limit(1).get();
-      if (snap.empty) {
-        const seeded = seedLocalStore();
-        const batch = db.batch();
-        seeded.bottles.forEach((b) => batch.set(db.collection('bottles').doc(b.id), b));
-        await batch.commit();
-      }
+      // Verify Firestore access cleanly without seeding fake users or fake bottles
+      await db.collection('bottles').where('visibility', '==', 'ocean').limit(1).get();
       firestoreDb = db;
       useFirebase = true;
       return true;
@@ -103,6 +105,24 @@
       console.warn('Firestore unavailable, falling back:', err?.message || err);
       return false;
     }
+  }
+
+  function subscribeRealtimeOcean() {
+    if (!useFirebase || !firestoreDb || oceanUnsubscribe) return;
+    let firstSnap = true;
+    oceanUnsubscribe = firestoreDb
+      .collection('bottles')
+      .where('visibility', '==', 'ocean')
+      .onSnapshot(
+        async () => {
+          if (firstSnap) {
+            firstSnap = false;
+            return;
+          }
+          await loadDriftQueue();
+        },
+        (err) => console.warn('Realtime ocean listener:', err?.message || err)
+      );
   }
 
   function syncAuthUI(fbUser) {
@@ -227,7 +247,7 @@
       const tossedIds = new Set(tossedSnap.docs.map((d) => d.data().bottle_id));
       const allOcean = oceanSnap.docs
         .map((d) => d.data())
-        .filter((b) => b.author_id !== userId && !b.is_flagged && b.id !== excludeId);
+        .filter((b) => !LEGACY_FAKE_IDS.has(b.id) && b.author_id !== userId && !b.is_flagged && b.id !== excludeId);
 
       let rows = allOcean.filter((b) => !tossedIds.has(b.id));
       if (!rows.length && tossedSnap.docs.length) {
@@ -236,9 +256,7 @@
         await batch.commit();
         rows = allOcean;
       }
-      rows.sort((a, b) =>
-        a.id === 'b-fern-porto' ? -1 : b.id === 'b-fern-porto' ? 1 : (b.created_at || '').localeCompare(a.created_at || '')
-      );
+      rows.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
       return { bottles: await Promise.all(rows.map(enrichBottle)) };
     }
 
@@ -379,36 +397,7 @@
   function seedLocalStore() {
     return {
       users: [],
-      bottles: [
-        {
-          id: 'b-fern-porto', author_id: 'fern', author_name: 'Fern', origin_city: 'Porto', destination_city: null,
-          title: 'For the days in between.',
-          message: "Maybe a meaningful life doesn't have to be a loud one.\n\nLately, it's watering my plants, calling my sister, and noticing the sky on the way home.",
-          feeling: 'Calm', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-20', days_at_sea: 12, is_flagged: 0, created_at: '2026-11-20T18:30:00Z',
-        },
-        {
-          id: 'b-sora-kyoto', author_id: 'sora', author_name: 'Sora', origin_city: 'Kyoto', destination_city: null,
-          title: 'Rain on the cedar eaves',
-          message: 'Spent the afternoon listening to rain drum on wooden eaves. If you are carrying something heavy today, you are allowed to set it down for an hour and breathe.',
-          feeling: 'Grateful', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-28', days_at_sea: 4, is_flagged: 0, created_at: '2026-11-28T15:10:00Z',
-        },
-        {
-          id: 'b-elias-reykjavik', author_id: 'elias', author_name: 'Elias', origin_city: 'Reykjavik', destination_city: null,
-          title: 'Green ribbons overhead',
-          message: 'Stepped outside at midnight to check the harbour and caught faint northern lights flickering above the tide. Even in winter, the dark knows how to glow.',
-          feeling: 'Wonder', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-23', days_at_sea: 9, is_flagged: 0, created_at: '2026-11-23T23:50:00Z',
-        },
-        {
-          id: 'b-clara-toronto', author_id: 'clara', author_name: 'Clara', origin_city: 'Toronto', destination_city: null,
-          title: 'Halfway through the storm',
-          message: 'Moved to a new city alone this autumn. Tonight I cooked soup for one and played an old record—lonely, yes, but strangely brave too.',
-          feeling: 'Reflective', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-29', days_at_sea: 3, is_flagged: 0, created_at: '2026-11-29T20:05:00Z',
-        },
-      ],
+      bottles: [],
       replies: [],
       bookmarks: [],
       tossed_back: [],
@@ -779,24 +768,33 @@
     return state.drift.queue[state.drift.currentIndex % state.drift.queue.length];
   }
 
+  function computeDaysAtSea(b) {
+    if (b.created_at) {
+      const ms = Date.now() - Date.parse(b.created_at);
+      if (!Number.isNaN(ms) && ms >= 0) {
+        return Math.max(1, Math.floor(ms / 86400000) + 1);
+      }
+    }
+    return b.days_at_sea || 1;
+  }
+
   function updateBottlePreviewMeta() {
     const b = currentDriftBottle();
     const metaEl = $('drift-bottle-meta-text');
     const openBtn = $('open-bottle-btn');
+    openBtn.disabled = false;
     if (!b) {
-      metaEl.textContent = 'The sea is calm right now';
-      openBtn.disabled = true;
+      metaEl.textContent = 'Waiting for bottles from travelers';
       return;
     }
-    openBtn.disabled = false;
-    const days = b.days_at_sea || 1;
+    const days = computeDaysAtSea(b);
     metaEl.textContent = `${b.origin_city} · ${days} ${days === 1 ? 'day' : 'days'} at sea`;
   }
 
   function openCurrentDriftBottle() {
     const b = currentDriftBottle();
     if (!b) {
-      showToast('No bottles adrift right now — cast one into the ocean!');
+      showToast('No bottles from other logged-in travelers yet');
       return;
     }
     const wrapper = $('bottle-visual-trigger');
@@ -814,7 +812,7 @@
       setScreen('bottle');
       return;
     }
-    const days = b.days_at_sea || 1;
+    const days = computeDaysAtSea(b);
     $('found-origin-text').textContent = `${b.origin_city} · ${days} ${days === 1 ? 'day' : 'days'}`;
     $('found-feeling-tag').textContent = b.feeling || 'Calm';
     $('found-author-name').textContent = b.author_name;
@@ -1555,6 +1553,7 @@
 
     await loadUsers();
     await loadDriftQueue();
+    subscribeRealtimeOcean();
     setScreen('bottle'); // Start on Screen 1 (3D Glass Bottle -> Open bottle)
   }
 
