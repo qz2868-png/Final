@@ -139,29 +139,42 @@ class StarBottleServerTest(unittest.TestCase):
         status, _ = self.request_json("GET", f"/api/bottles/{priv_id}?user_id=fern")
         self.assertEqual(status, 403)
 
-        # Fern and Sora reply to Harbor Lights
+        # If Fern tosses Harbor Lights back without replying, Sora still sees it
+        status, _ = self.request_json("POST", f"/api/bottles/{pub_id}/toss", {"user_id": "fern"})
+        self.assertEqual(status, 200)
+        status, sora_drift_before = self.request_json("GET", "/api/bottles/drift?user_id=sora")
+        self.assertEqual(status, 200)
+        self.assertIn(pub_id, {b["id"] for b in sora_drift_before["bottles"]})
+
+        # Once Fern replies to Harbor Lights, it becomes 1-on-1: Sora no longer receives it
         status, _ = self.request_json(
             "POST",
             f"/api/bottles/{pub_id}/reply",
             {"user_id": "fern", "message": "Found this in Porto!"},
         )
         self.assertEqual(status, 201)
+
+        status, sora_drift_after = self.request_json("GET", "/api/bottles/drift?user_id=sora")
+        self.assertEqual(status, 200)
+        self.assertNotIn(pub_id, {b["id"] for b in sora_drift_after["bottles"]})
+
+        # Sora cannot reply to a bottle already answered by Fern
         status, _ = self.request_json(
             "POST",
             f"/api/bottles/{pub_id}/reply",
             {"user_id": "sora", "message": "Warm wishes from Kyoto."},
         )
-        self.assertEqual(status, 201)
+        self.assertEqual(status, 409)
 
-        # Only Mira (sender) sees both replies; Sora only sees Sora's own reply
+        # Only Mira (sender) sees Fern's reply; Sora sees 0 replies
         status, mira_view = self.request_json("GET", f"/api/bottles/{pub_id}?user_id=mira")
         self.assertEqual(status, 200)
-        self.assertEqual(len(mira_view["bottle"]["replies"]), 2)
+        self.assertEqual(len(mira_view["bottle"]["replies"]), 1)
+        self.assertEqual(mira_view["bottle"]["replies"][0]["sender_id"], "fern")
 
         status, sora_view = self.request_json("GET", f"/api/bottles/{pub_id}?user_id=sora")
         self.assertEqual(status, 200)
-        self.assertEqual(len(sora_view["bottle"]["replies"]), 1)
-        self.assertEqual(sora_view["bottle"]["replies"][0]["sender_id"], "sora")
+        self.assertEqual(len(sora_view["bottle"]["replies"]), 0)
 
         # Bookmark & delete
         status, bm = self.request_json(

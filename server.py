@@ -58,6 +58,7 @@ def init_db() -> None:
                 entry_date TEXT NOT NULL,
                 days_at_sea INTEGER NOT NULL DEFAULT 1,
                 is_flagged INTEGER NOT NULL DEFAULT 0,
+                claimed_by TEXT,
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
             );
@@ -91,6 +92,11 @@ def init_db() -> None:
             );
             """
         )
+
+        # Ensure claimed_by column exists for older local DBs
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(bottles)").fetchall()}
+        if "claimed_by" not in cols:
+            conn.execute("ALTER TABLE bottles ADD COLUMN claimed_by TEXT")
 
         existing = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         if existing > 0:
@@ -547,6 +553,7 @@ class BottleHandler(BaseHTTPRequestHandler):
                     WHERE b.visibility = 'ocean'
                       AND b.author_id != ?
                       AND b.is_flagged = 0
+                      AND b.claimed_by IS NULL
                       AND b.id != ?
                       AND b.id NOT IN (
                           SELECT bottle_id FROM tossed_back WHERE user_id = ?
@@ -567,6 +574,7 @@ class BottleHandler(BaseHTTPRequestHandler):
                         WHERE b.visibility = 'ocean'
                           AND b.author_id != ?
                           AND b.is_flagged = 0
+                          AND b.claimed_by IS NULL
                           AND b.id != ?
                         ORDER BY b.created_at DESC
                         """,
@@ -750,6 +758,12 @@ class BottleHandler(BaseHTTPRequestHandler):
                     if not sender:
                         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Sender not found"})
                         return
+                    if bottle["claimed_by"] and bottle["claimed_by"] != sender["id"]:
+                        self._send_json(
+                            HTTPStatus.CONFLICT,
+                            {"error": "This bottle has already been answered by another traveler"},
+                        )
+                        return
                     reply_id = f"r-{uuid.uuid4().hex[:10]}"
                     now_iso = datetime.now(timezone.utc).isoformat()
                     conn.execute(
@@ -768,12 +782,12 @@ class BottleHandler(BaseHTTPRequestHandler):
                             now_iso,
                         ),
                     )
-                    # Record destination city on the bottle when someone replies from afar
-                    if not bottle["destination_city"] and sender["city"]:
-                        conn.execute(
-                            "UPDATE bottles SET destination_city = ? WHERE id = ?",
-                            (sender["city"], bottle_id),
-                        )
+                    # Mark bottle as claimed 1-on-1 and record destination city
+                    dest = bottle["destination_city"] or sender["city"]
+                    conn.execute(
+                        "UPDATE bottles SET claimed_by = ?, destination_city = ? WHERE id = ?",
+                        (sender["id"], dest, bottle_id),
+                    )
                     return self._send_json(
                         HTTPStatus.CREATED,
                         {

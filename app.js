@@ -247,7 +247,14 @@
       const tossedIds = new Set(tossedSnap.docs.map((d) => d.data().bottle_id));
       const allOcean = oceanSnap.docs
         .map((d) => d.data())
-        .filter((b) => !LEGACY_FAKE_IDS.has(b.id) && b.author_id !== userId && !b.is_flagged && b.id !== excludeId);
+        .filter(
+          (b) =>
+            !LEGACY_FAKE_IDS.has(b.id) &&
+            b.author_id !== userId &&
+            !b.is_flagged &&
+            !b.claimed_by &&
+            b.id !== excludeId
+        );
 
       let rows = allOcean.filter((b) => !tossedIds.has(b.id));
       if (!rows.length && tossedSnap.docs.length) {
@@ -279,6 +286,7 @@
         author_name: user.name,
         origin_city: String(body.origin_city || '').trim() || user.city,
         destination_city: null,
+        claimed_by: null,
         title: String(body.title || '').trim().slice(0, 120) || 'Untitled Star',
         message,
         feeling: String(body.feeling || 'Calm').trim() || 'Calm',
@@ -352,10 +360,20 @@
             is_read: 0,
             created_at: new Date().toISOString(),
           };
-          await db.collection('replies').doc(reply.id).set(reply);
-          if (!bottle.destination_city && sender.city) {
-            await bottleRef.update({ destination_city: sender.city });
-          }
+          await db.runTransaction(async (tx) => {
+            const freshDoc = await tx.get(bottleRef);
+            if (!freshDoc.exists) throw new Error('Bottle not found');
+            const fresh = freshDoc.data();
+            if (fresh.claimed_by && fresh.claimed_by !== sender.id) {
+              throw new Error('This bottle has already been answered by another traveler');
+            }
+            tx.set(db.collection('replies').doc(reply.id), reply);
+            const updates = { claimed_by: sender.id };
+            if (!fresh.destination_city && sender.city) {
+              updates.destination_city = sender.city;
+            }
+            tx.update(bottleRef, updates);
+          });
           return { reply };
         }
         if (action === 'bookmark') {
@@ -469,17 +487,21 @@
     if (path === '/api/bottles/drift' && method === 'GET') {
       const excludeId = params.get('exclude_id') || '';
       const tossedIds = new Set(db.tossed_back.filter((t) => t.user_id === userId).map((t) => t.bottle_id));
-      let rows = db.bottles.filter(
-        (b) => b.visibility === 'ocean' && b.author_id !== userId && !b.is_flagged && b.id !== excludeId && !tossedIds.has(b.id)
-      );
+      const repliedBottleIds = new Set(db.replies.map((r) => r.bottle_id));
+      const isAvailable = (b) =>
+        b.visibility === 'ocean' &&
+        b.author_id !== userId &&
+        !b.is_flagged &&
+        !b.claimed_by &&
+        !repliedBottleIds.has(b.id) &&
+        b.id !== excludeId;
+      let rows = db.bottles.filter((b) => isAvailable(b) && !tossedIds.has(b.id));
       if (!rows.length) {
         db.tossed_back = db.tossed_back.filter((t) => t.user_id !== userId);
         saveLocalDb(db);
-        rows = db.bottles.filter(
-          (b) => b.visibility === 'ocean' && b.author_id !== userId && !b.is_flagged && b.id !== excludeId
-        );
+        rows = db.bottles.filter(isAvailable);
       }
-      rows.sort((a, b) => (a.id === 'b-fern-porto' ? -1 : b.id === 'b-fern-porto' ? 1 : b.created_at.localeCompare(a.created_at)));
+      rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
       return { bottles: rows.map((b) => serializeLocalBottle(b, userId, db)) };
     }
     if (path === '/api/bottles' && method === 'POST') {
@@ -498,6 +520,7 @@
         author_name: user.name,
         origin_city: String(body.origin_city || '').trim() || user.city,
         destination_city: null,
+        claimed_by: null,
         title: String(body.title || '').trim().slice(0, 120) || 'Untitled Star',
         message,
         feeling: String(body.feeling || 'Calm').trim() || 'Calm',
@@ -547,6 +570,9 @@
           };
           const msg = String(body.message || '').trim();
           if (!sender || !msg) throw new Error('Reply cannot be empty');
+          if (bottle.claimed_by && bottle.claimed_by !== sender.id) {
+            throw new Error('This bottle has already been answered by another traveler');
+          }
           const reply = {
             id: `r-${Math.random().toString(36).slice(2, 12)}`,
             bottle_id: bottleId,
@@ -558,6 +584,7 @@
             created_at: new Date().toISOString(),
           };
           db.replies.push(reply);
+          bottle.claimed_by = sender.id;
           if (!bottle.destination_city && sender.city) bottle.destination_city = sender.city;
           saveLocalDb(db);
           return { reply };
