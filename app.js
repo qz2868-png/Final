@@ -85,16 +85,6 @@
       if (!window.firebase.apps.length) {
         window.firebase.initializeApp(FIREBASE_CONFIG);
       }
-      if (window.firebase.auth) {
-        const auth = window.firebase.auth();
-        if (!auth.currentUser) {
-          try {
-            await auth.signInAnonymously();
-          } catch (_) {
-            // Anonymous auth may be disabled; Email/Google sign-in remains available
-          }
-        }
-      }
       const db = window.firebase.firestore();
       // Verify Firestore access cleanly without seeding fake users or fake bottles
       await db.collection('bottles').where('visibility', '==', 'ocean').limit(1).get();
@@ -1040,6 +1030,10 @@
 
     // Release Bottle Button
     $('release-bottle-btn').addEventListener('click', async () => {
+      if (!isSignedIn()) {
+        promptSignIn('Please sign in to save or release a bottle');
+        return;
+      }
       const title = titleInput.value.trim();
       const message = msgInput.value.trim();
       if (!message) {
@@ -1099,7 +1093,14 @@
 
   // --- Home Calendar & Bottle List (Screen 3) ---
   async function loadHomeData() {
-    if (!state.currentUser) return;
+    if (!state.currentUser || !isSignedIn()) {
+      state.home.bottles = [];
+      state.home.saved = [];
+      state.home.allDates = new Set();
+      renderCalendar();
+      renderHomeBottleList();
+      return;
+    }
     const monthStr = `${state.home.year}-${String(state.home.month + 1).padStart(2, '0')}`;
     const qs = new URLSearchParams({
       user_id: state.currentUser.id,
@@ -1185,6 +1186,17 @@
       clearBtn.classList.remove('hidden');
     } else {
       clearBtn.classList.add('hidden');
+    }
+
+    if (!isSignedIn()) {
+      const empty = document.createElement('button');
+      empty.type = 'button';
+      empty.className = 'empty-state-card';
+      empty.style.cssText = 'width:100%;cursor:pointer;';
+      empty.textContent = 'Sign in with Google to view your bottles and replies.';
+      empty.addEventListener('click', () => promptSignIn('Sign in to view your bottles'));
+      listEl.appendChild(empty);
+      return;
     }
 
     if (!items.length) {
@@ -1595,9 +1607,6 @@
       $('auth-signout-btn').addEventListener('click', async () => {
         try {
           await auth.signOut();
-          try {
-            await auth.signInAnonymously();
-          } catch (_) {}
           clearPreviousSessionState();
           await loadUsers();
           setScreen('bottle');
