@@ -54,11 +54,271 @@
     explore: $('nav-explore'),
   };
 
-  // --- API & Static GitHub Pages Fallback Store ---
+  // --- Firebase Config & Backend Routing (Firebase Firestore -> Local Server -> localStorage) ---
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyB2MOd0_Movc7MB1mnDkryKnQf2tZAqtYM',
+    authDomain: 'star-in-your-bottle.firebaseapp.com',
+    projectId: 'star-in-your-bottle',
+    storageBucket: 'star-in-your-bottle.firebasestorage.app',
+    messagingSenderId: '501052662778',
+    appId: '1:501052662778:web:88d0b85f78106728fb7a43',
+    measurementId: 'G-CKESVBE4QM',
+  };
+
+  let firestoreDb = null;
+  let useFirebase = false;
   const LOCAL_DB_KEY = 'star_bottle_db_v1';
   let useLocalStore =
     window.location.protocol === 'file:' ||
     window.location.hostname.endsWith('github.io');
+
+  async function initFirebase() {
+    if (!window.firebase || !window.firebase.firestore) return false;
+    try {
+      if (!window.firebase.apps.length) {
+        window.firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      const db = window.firebase.firestore();
+      const snap = await db.collection('users').limit(1).get();
+      if (snap.empty) {
+        const seeded = seedLocalStore();
+        const batch = db.batch();
+        seeded.users.forEach((u) => batch.set(db.collection('users').doc(u.id), u));
+        seeded.bottles.forEach((b) => batch.set(db.collection('bottles').doc(b.id), b));
+        seeded.replies.forEach((r) => batch.set(db.collection('replies').doc(r.id), r));
+        await batch.commit();
+      }
+      firestoreDb = db;
+      useFirebase = true;
+      return true;
+    } catch (err) {
+      console.warn('Firestore unavailable, falling back:', err?.message || err);
+      return false;
+    }
+  }
+
+  async function firebaseApi(url, options = {}) {
+    const db = firestoreDb;
+    const method = (options.method || 'GET').toUpperCase();
+    const parsed = new URL(url, 'http://local');
+    const path = parsed.pathname;
+    const params = parsed.searchParams;
+    const userId = params.get('user_id') || 'mira';
+    const body = options.body ? JSON.parse(options.body) : {};
+
+    async function enrichBottle(b) {
+      const [repSnap, bmDoc] = await Promise.all([
+        db.collection('replies').where('bottle_id', '==', b.id).get(),
+        db.collection('bookmarks').doc(`${userId}__${b.id}`).get(),
+      ]);
+      const replies = repSnap.docs.map((d) => d.data());
+      const isAuthor = b.author_id === userId;
+      return {
+        ...b,
+        reply_count: replies.length,
+        unread_count: isAuthor ? replies.filter((r) => !r.is_read).length : 0,
+        is_bookmarked: bmDoc.exists,
+        has_replied: replies.some((r) => r.sender_id === userId),
+        is_author: isAuthor,
+      };
+    }
+
+    if (path === '/api/users' && method === 'GET') {
+      const snap = await db.collection('users').get();
+      const users = snap.docs
+        .map((d) => d.data())
+        .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+      return { users };
+    }
+
+    if (path === '/api/users' && method === 'POST') {
+      const name = String(body.name || '').trim().slice(0, 40);
+      const city = String(body.city || 'By the sea').trim().slice(0, 40) || 'By the sea';
+      if (!name) throw new Error('Name is required');
+      const user = {
+        id: `u-${Math.random().toString(36).slice(2, 10)}`,
+        name,
+        city,
+        created_at: new Date().toISOString(),
+      };
+      await db.collection('users').doc(user.id).set(user);
+      return { user };
+    }
+
+    if (path === '/api/bottles/mine' && method === 'GET') {
+      const month = (params.get('month') || '').trim();
+      const [ownSnap, bmSnap] = await Promise.all([
+        db.collection('bottles').where('author_id', '==', userId).get(),
+        db.collection('bookmarks').where('user_id', '==', userId).get(),
+      ]);
+      const allOwn = ownSnap.docs.map((d) => d.data());
+      const filteredOwn = allOwn
+        .filter((b) => !month || (b.entry_date || '').startsWith(month))
+        .sort((a, b) => (b.entry_date + b.created_at).localeCompare(a.entry_date + a.created_at));
+
+      const savedIds = bmSnap.docs.map((d) => d.data().bottle_id);
+      const savedDocs = await Promise.all(
+        savedIds.map((id) => db.collection('bottles').doc(id).get())
+      );
+      const savedRaw = savedDocs
+        .filter((d) => d.exists)
+        .map((d) => d.data())
+        .filter((b) => b.author_id !== userId && !b.is_flagged);
+
+      const [bottles, saved] = await Promise.all([
+        Promise.all(filteredOwn.map(enrichBottle)),
+        Promise.all(savedRaw.map(enrichBottle)),
+      ]);
+      const allDates = [...new Set(allOwn.map((b) => b.entry_date))].sort();
+      return { bottles, saved, all_dates: allDates };
+    }
+
+    if (path === '/api/bottles/drift' && method === 'GET') {
+      const excludeId = params.get('exclude_id') || '';
+      const [oceanSnap, tossedSnap] = await Promise.all([
+        db.collection('bottles').where('visibility', '==', 'ocean').get(),
+        db.collection('tossed_back').where('user_id', '==', userId).get(),
+      ]);
+      const tossedIds = new Set(tossedSnap.docs.map((d) => d.data().bottle_id));
+      const allOcean = oceanSnap.docs
+        .map((d) => d.data())
+        .filter((b) => b.author_id !== userId && !b.is_flagged && b.id !== excludeId);
+
+      let rows = allOcean.filter((b) => !tossedIds.has(b.id));
+      if (!rows.length && tossedSnap.docs.length) {
+        const batch = db.batch();
+        tossedSnap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        rows = allOcean;
+      }
+      rows.sort((a, b) =>
+        a.id === 'b-fern-porto' ? -1 : b.id === 'b-fern-porto' ? 1 : (b.created_at || '').localeCompare(a.created_at || '')
+      );
+      return { bottles: await Promise.all(rows.map(enrichBottle)) };
+    }
+
+    if (path === '/api/bottles' && method === 'POST') {
+      const uid = String(body.user_id || 'mira');
+      const userDoc = await db.collection('users').doc(uid).get();
+      if (!userDoc.exists) throw new Error('User not found');
+      const user = userDoc.data();
+      const message = String(body.message || '').trim();
+      if (!message || message.length > 2000) throw new Error('Message must be 1–2,000 characters');
+      const visibility = body.visibility === 'private' ? 'private' : 'ocean';
+      const bottle = {
+        id: `b-${Math.random().toString(36).slice(2, 12)}`,
+        author_id: user.id,
+        author_name: user.name,
+        origin_city: String(body.origin_city || '').trim() || user.city,
+        destination_city: null,
+        title: String(body.title || '').trim().slice(0, 120) || 'Untitled Star',
+        message,
+        feeling: String(body.feeling || 'Calm').trim() || 'Calm',
+        visibility,
+        image_data: body.image_data && body.image_data.length < 750000 ? body.image_data : null,
+        ink_style: 'handwritten',
+        entry_date: String(body.entry_date || '').trim() || new Date().toISOString().slice(0, 10),
+        days_at_sea: visibility === 'ocean' ? 1 : 0,
+        is_flagged: 0,
+        created_at: new Date().toISOString(),
+      };
+      await db.collection('bottles').doc(bottle.id).set(bottle);
+      return { bottle: await enrichBottle(bottle) };
+    }
+
+    const parts = path.split('/').filter(Boolean);
+    if (parts[0] === 'api' && parts[1] === 'bottles' && parts[2]) {
+      const bottleId = parts[2];
+      const action = parts[3];
+      const bottleRef = db.collection('bottles').doc(bottleId);
+      const bottleDoc = await bottleRef.get();
+      if (!bottleDoc.exists) throw new Error('Bottle not found');
+      const bottle = bottleDoc.data();
+
+      if (!action && method === 'GET') {
+        if (bottle.visibility === 'private' && bottle.author_id !== userId) {
+          throw new Error('This bottle is private');
+        }
+        const [enriched, repSnap] = await Promise.all([
+          enrichBottle(bottle),
+          db.collection('replies').where('bottle_id', '==', bottleId).get(),
+        ]);
+        enriched.replies = repSnap.docs
+          .map((d) => d.data())
+          .filter((r) => bottle.author_id === userId || r.sender_id === userId)
+          .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+        return { bottle: enriched };
+      }
+
+      if (!action && method === 'DELETE') {
+        if (bottle.author_id !== userId) throw new Error('Only author can delete');
+        const repSnap = await db.collection('replies').where('bottle_id', '==', bottleId).get();
+        const batch = db.batch();
+        batch.delete(bottleRef);
+        repSnap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        return { deleted: true };
+      }
+
+      if (method === 'POST') {
+        const uid = String(body.user_id || 'mira');
+        if (action === 'reply') {
+          if (bottle.visibility !== 'ocean') throw new Error('Cannot reply to a private bottle');
+          const senderDoc = await db.collection('users').doc(uid).get();
+          const msg = String(body.message || '').trim();
+          if (!senderDoc.exists || !msg) throw new Error('Reply cannot be empty');
+          const sender = senderDoc.data();
+          const reply = {
+            id: `r-${Math.random().toString(36).slice(2, 12)}`,
+            bottle_id: bottleId,
+            sender_id: sender.id,
+            sender_name: sender.name,
+            sender_city: sender.city,
+            message: msg,
+            is_read: 0,
+            created_at: new Date().toISOString(),
+          };
+          await db.collection('replies').doc(reply.id).set(reply);
+          if (!bottle.destination_city && sender.city) {
+            await bottleRef.update({ destination_city: sender.city });
+          }
+          return { reply };
+        }
+        if (action === 'bookmark') {
+          const bmRef = db.collection('bookmarks').doc(`${uid}__${bottleId}`);
+          const bmDoc = await bmRef.get();
+          if (bmDoc.exists) {
+            await bmRef.delete();
+            return { bookmarked: false };
+          }
+          await bmRef.set({ user_id: uid, bottle_id: bottleId, created_at: new Date().toISOString() });
+          return { bookmarked: true };
+        }
+        if (action === 'toss') {
+          await db.collection('tossed_back').doc(`${uid}__${bottleId}`).set({
+            user_id: uid,
+            bottle_id: bottleId,
+            created_at: new Date().toISOString(),
+          });
+          return { tossed: true };
+        }
+        if (action === 'flag') {
+          await bottleRef.update({ is_flagged: 1 });
+          return { flagged: true };
+        }
+        if (action === 'read') {
+          if (bottle.author_id === uid) {
+            const repSnap = await db.collection('replies').where('bottle_id', '==', bottleId).get();
+            const batch = db.batch();
+            repSnap.docs.forEach((d) => batch.update(d.ref, { is_read: 1 }));
+            await batch.commit();
+          }
+          return { read: true };
+        }
+      }
+    }
+    throw new Error('Unknown endpoint');
+  }
 
   function seedLocalStore() {
     const now = new Date().toISOString();
@@ -362,6 +622,9 @@
   }
 
   async function api(url, options = {}) {
+    if (useFirebase) {
+      return firebaseApi(url, options);
+    }
     if (useLocalStore) {
       return localApi(url, options);
     }
@@ -1255,7 +1518,8 @@
 
   // --- Boot ---
   async function boot() {
-    if (!useLocalStore) {
+    const firebaseReady = await initFirebase();
+    if (!firebaseReady && !useLocalStore) {
       try {
         const res = await fetch('./api/health');
         const ctype = res.headers.get('content-type') || '';
