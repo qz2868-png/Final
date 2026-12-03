@@ -16,14 +16,14 @@
     compose: {
       visibility: 'ocean',
       feeling: 'Calm',
-      city: 'New York',
+      city: 'By the sea',
       entryDate: new Date().toISOString().slice(0, 10),
       imageData: null,
       promptIdx: 0,
     },
     home: {
-      year: 2026,
-      month: 10, // 0-indexed: 10 = November 2026 (matches Figma Screen 3, with Dec 2026 a tap away)
+      year: new Date().getFullYear(),
+      month: new Date().getMonth(),
       selectedDate: null,
       subtab: 'mine', // 'mine' | 'saved'
       bottles: [],
@@ -89,13 +89,11 @@
         }
       }
       const db = window.firebase.firestore();
-      const snap = await db.collection('users').limit(1).get();
+      const snap = await db.collection('bottles').limit(1).get();
       if (snap.empty) {
         const seeded = seedLocalStore();
         const batch = db.batch();
-        seeded.users.forEach((u) => batch.set(db.collection('users').doc(u.id), u));
         seeded.bottles.forEach((b) => batch.set(db.collection('bottles').doc(b.id), b));
-        seeded.replies.forEach((r) => batch.set(db.collection('replies').doc(r.id), r));
         await batch.commit();
       }
       firestoreDb = db;
@@ -126,21 +124,22 @@
     if (!fbUser || fbUser.isAnonymous || !firestoreDb) return;
     const ref = firestoreDb.collection('users').doc(fbUser.uid);
     const doc = await ref.get();
+    let profile;
     if (!doc.exists) {
       const name =
         fbUser.displayName ||
         (fbUser.email ? fbUser.email.split('@')[0] : 'Traveler');
-      const userObj = {
+      profile = {
         id: fbUser.uid,
         name: name.slice(0, 40),
         city: 'By the sea',
         created_at: new Date().toISOString(),
       };
-      await ref.set(userObj);
+      await ref.set(profile);
+    } else {
+      profile = doc.data();
     }
-    await loadUsers();
-    const matched = state.users.find((u) => u.id === fbUser.uid);
-    if (matched) await switchTraveler(matched);
+    await switchTraveler(profile);
   }
 
   async function firebaseApi(url, options = {}) {
@@ -149,7 +148,7 @@
     const parsed = new URL(url, 'http://local');
     const path = parsed.pathname;
     const params = parsed.searchParams;
-    const userId = params.get('user_id') || 'mira';
+    const userId = params.get('user_id') || 'guest';
     const body = options.body ? JSON.parse(options.body) : {};
 
     async function enrichBottle(b) {
@@ -244,10 +243,15 @@
     }
 
     if (path === '/api/bottles' && method === 'POST') {
-      const uid = String(body.user_id || 'mira');
+      const uid = String(body.user_id || 'guest');
       const userDoc = await db.collection('users').doc(uid).get();
-      if (!userDoc.exists) throw new Error('User not found');
-      const user = userDoc.data();
+      const user = userDoc.exists
+        ? userDoc.data()
+        : {
+            id: uid,
+            name: state.currentUser && state.currentUser.name !== 'Sign in' ? state.currentUser.name : 'Traveler',
+            city: 'By the sea',
+          };
       const message = String(body.message || '').trim();
       if (!message || message.length > 2000) throw new Error('Message must be 1–2,000 characters');
       const visibility = body.visibility === 'private' ? 'private' : 'ocean';
@@ -312,8 +316,14 @@
           if (bottle.visibility !== 'ocean') throw new Error('Cannot reply to a private bottle');
           const senderDoc = await db.collection('users').doc(uid).get();
           const msg = String(body.message || '').trim();
-          if (!senderDoc.exists || !msg) throw new Error('Reply cannot be empty');
-          const sender = senderDoc.data();
+          if (!msg) throw new Error('Reply cannot be empty');
+          const sender = senderDoc.exists
+            ? senderDoc.data()
+            : {
+                id: uid,
+                name: state.currentUser && state.currentUser.name !== 'Sign in' ? state.currentUser.name : 'Traveler',
+                city: state.compose.city || 'By the sea',
+              };
           const reply = {
             id: `r-${Math.random().toString(36).slice(2, 12)}`,
             bottle_id: bottleId,
@@ -367,72 +377,9 @@
   }
 
   function seedLocalStore() {
-    const now = new Date().toISOString();
     return {
-      users: [
-        { id: 'mira', name: 'Mira', city: 'New York', created_at: now },
-        { id: 'fern', name: 'Fern', city: 'Porto', created_at: now },
-        { id: 'sora', name: 'Sora', city: 'Kyoto', created_at: now },
-        { id: 'elias', name: 'Elias', city: 'Reykjavik', created_at: now },
-        { id: 'clara', name: 'Clara', city: 'Toronto', created_at: now },
-      ],
+      users: [],
       bottles: [
-        {
-          id: 'b-mira-nov24', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: 'Toronto',
-          title: 'Sunday Afternoon',
-          message: 'Sat by the window with warm tea while rain traced lines down the glass. For the first time in weeks, my shoulders dropped and the noise quieted down.',
-          feeling: 'Calm', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-24', days_at_sea: 8, is_flagged: 0, created_at: '2026-11-24T16:20:00Z',
-        },
-        {
-          id: 'b-mira-nov19', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
-          title: 'Midnight Train',
-          message: 'Everyone on the carriage looked tired, yet someone gave up their seat with a gentle smile. Small kindnesses keep me anchored.',
-          feeling: 'Grateful', visibility: 'private', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-19', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-19T23:10:00Z',
-        },
-        {
-          id: 'b-mira-nov12', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: 'Lisbon',
-          title: 'Unfinished Letter',
-          message: 'I keep thinking about the version of me from five years ago—how scared she was, and how proud she would be to see us still trying.',
-          feeling: 'Nostalgic', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-12', days_at_sea: 14, is_flagged: 0, created_at: '2026-11-12T20:45:00Z',
-        },
-        {
-          id: 'b-mira-nov06', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
-          title: 'First Frost',
-          message: 'The air smelled like cedar and cold stone this morning. Trying to let this season move slowly instead of rushing through it.',
-          feeling: 'Hopeful', visibility: 'private', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-06', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-06T08:15:00Z',
-        },
-        {
-          id: 'b-mira-nov05', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
-          title: 'Quiet Hours',
-          message: 'Turned off all notifications after dinner and read twenty pages by candlelight. Felt like reclaiming a piece of the sky.',
-          feeling: 'Calm', visibility: 'private', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-05', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-05T21:30:00Z',
-        },
-        {
-          id: 'b-mira-nov02', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
-          title: 'Paper Lanterns',
-          message: 'Wrote down three worries and folded them away. Not everything needs an immediate answer.',
-          feeling: 'Wonder', visibility: 'private', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-02', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-02T19:00:00Z',
-        },
-        {
-          id: 'b-mira-nov01', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
-          title: 'November Dawn',
-          message: 'A soft gold ribbon along the horizon. Hoping this month feels gentler than the last.',
-          feeling: 'Hopeful', visibility: 'private', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-11-01', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-01T07:40:00Z',
-        },
-        {
-          id: 'b-mira-dec01', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: 'Kyoto',
-          title: 'December Lantern',
-          message: 'First evening of December. Sending out a quiet wish that whoever finds this bottle finds a moment of peace tonight.',
-          feeling: 'Hopeful', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
-          entry_date: '2026-12-01', days_at_sea: 1, is_flagged: 0, created_at: '2026-12-01T21:00:00Z',
-        },
         {
           id: 'b-fern-porto', author_id: 'fern', author_name: 'Fern', origin_city: 'Porto', destination_city: null,
           title: 'For the days in between.',
@@ -462,18 +409,7 @@
           entry_date: '2026-11-29', days_at_sea: 3, is_flagged: 0, created_at: '2026-11-29T20:05:00Z',
         },
       ],
-      replies: [
-        {
-          id: 'r-1', bottle_id: 'b-mira-nov24', sender_id: 'clara', sender_name: 'Clara', sender_city: 'Toronto',
-          message: 'Your bottle washed ashore here right after a long shift. Reading about your rain-streaked window made me pause and make tea too. Thank you for the quiet reminder.',
-          is_read: 0, created_at: '2026-11-26T14:20:00Z',
-        },
-        {
-          id: 'r-2', bottle_id: 'b-mira-nov24', sender_id: 'fern', sender_name: 'Fern', sender_city: 'Porto',
-          message: 'Rainy Sundays have a magic of their own. Sending warmth across the Atlantic—may the coming week hold that same stillness for you.',
-          is_read: 0, created_at: '2026-11-28T19:45:00Z',
-        },
-      ],
+      replies: [],
       bookmarks: [],
       tossed_back: [],
     };
@@ -512,7 +448,7 @@
     const parsed = new URL(url, 'http://local');
     const path = parsed.pathname;
     const params = parsed.searchParams;
-    const userId = params.get('user_id') || 'mira';
+    const userId = params.get('user_id') || 'guest';
     const body = options.body ? JSON.parse(options.body) : {};
 
     if (path === '/api/users' && method === 'GET') {
@@ -558,9 +494,12 @@
       return { bottles: rows.map((b) => serializeLocalBottle(b, userId, db)) };
     }
     if (path === '/api/bottles' && method === 'POST') {
-      const uid = String(body.user_id || 'mira');
-      const user = db.users.find((u) => u.id === uid);
-      if (!user) throw new Error('User not found');
+      const uid = String(body.user_id || 'guest');
+      const user = db.users.find((u) => u.id === uid) || {
+        id: uid,
+        name: state.currentUser && state.currentUser.name !== 'Sign in' ? state.currentUser.name : 'Traveler',
+        city: 'By the sea',
+      };
       const message = String(body.message || '').trim();
       if (!message || message.length > 2000) throw new Error('Message must be 1–2,000 characters');
       const visibility = body.visibility === 'private' ? 'private' : 'ocean';
@@ -612,7 +551,11 @@
         const uid = String(body.user_id || 'mira');
         if (action === 'reply') {
           if (bottle.visibility !== 'ocean') throw new Error('Cannot reply to a private bottle');
-          const sender = db.users.find((u) => u.id === uid);
+          const sender = db.users.find((u) => u.id === uid) || {
+            id: uid,
+            name: state.currentUser && state.currentUser.name !== 'Sign in' ? state.currentUser.name : 'Traveler',
+            city: state.compose.city || 'By the sea',
+          };
           const msg = String(body.message || '').trim();
           if (!sender || !msg) throw new Error('Reply cannot be empty');
           const reply = {
@@ -790,42 +733,26 @@
     requestAnimationFrame(draw);
   }
 
-  // --- Travelers / Personas ---
+  // --- Account & Session ---
   async function loadUsers() {
-    const data = await api('/api/users');
-    state.users = data.users || [];
-    const savedId = localStorage.getItem('star_bottle_user_id');
-    state.currentUser =
-      state.users.find((u) => u.id === savedId) || state.users[0] || { id: 'mira', name: 'Mira', city: 'New York' };
-    localStorage.setItem('star_bottle_user_id', state.currentUser.id);
-    state.compose.city = state.currentUser.city;
+    const fbUser = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null;
+    if (fbUser && !fbUser.isAnonymous) {
+      const name = fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'Traveler');
+      state.currentUser = { id: fbUser.uid, name, city: state.compose.city || 'By the sea' };
+    } else {
+      state.currentUser = { id: fbUser ? fbUser.uid : 'guest', name: 'Sign in', city: state.compose.city || 'By the sea' };
+    }
     syncTravelerUI();
   }
 
   function syncTravelerUI() {
     if (!state.currentUser) return;
     $('home-traveler-name').textContent = state.currentUser.name;
-
-    // Modal traveler list
-    const modalList = $('modal-traveler-list');
-    modalList.innerHTML = '';
-    state.users.forEach((u) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = `traveler-row-btn${u.id === state.currentUser.id ? ' active' : ''}`;
-      row.innerHTML = `<span>${escapeHtml(u.name)}</span><span style="opacity:.65;font-size:12px">${escapeHtml(u.city)}</span>`;
-      row.addEventListener('click', () => {
-        switchTraveler(u);
-        $('traveler-modal').classList.add('hidden');
-      });
-      modalList.appendChild(row);
-    });
   }
 
   async function switchTraveler(user) {
     state.currentUser = user;
-    state.compose.city = user.city;
-    localStorage.setItem('star_bottle_user_id', user.id);
+    state.compose.city = user.city || 'By the sea';
     syncTravelerUI();
     await loadDriftQueue();
     if (state.activeScreen === 'home') {
@@ -834,7 +761,6 @@
       renderCurrentDriftBottle();
       if (state.activeScreen === 'reply') setScreen('found');
     }
-    showToast(`Now at the shore as ${user.name} (${user.city})`);
   }
 
   // --- Drift / Explore Bottles (Screens 1, 4, 5) ---
@@ -1586,32 +1512,15 @@
           try {
             await auth.signInAnonymously();
           } catch (_) {}
+          await loadUsers();
+          if (state.activeScreen === 'home') await loadHomeData();
+          $('traveler-modal').classList.add('hidden');
           showToast('Signed out');
         } catch (err) {
           showToast(err.message);
         }
       });
     }
-
-    $('new-traveler-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = $('new-traveler-name').value.trim();
-      const city = $('new-traveler-city').value.trim();
-      if (!name) return;
-      try {
-        const res = await api('/api/users', {
-          method: 'POST',
-          body: JSON.stringify({ name, city }),
-        });
-        $('new-traveler-name').value = '';
-        $('new-traveler-city').value = '';
-        await loadUsers();
-        await switchTraveler(res.user);
-        $('traveler-modal').classList.add('hidden');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
   }
 
   function escapeHtml(str) {

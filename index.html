@@ -402,9 +402,9 @@
         <header class="home-header">
           <h1 class="home-title">Home</h1>
           <div class="home-header-actions">
-            <button id="home-traveler-pill" class="home-traveler-pill" type="button" title="Switch traveler">
+            <button id="home-traveler-pill" class="home-traveler-pill" type="button" title="Sign in">
               <span class="traveler-dot"></span>
-              <span id="home-traveler-name">Mira</span>
+              <span id="home-traveler-name">Sign in</span>
             </button>
             <button id="home-new-btn" class="home-add-star-btn" type="button" title="Write a new bottle">
               +
@@ -678,38 +678,33 @@
         </div>
       </div>
 
-      <!-- TRAVELER SWITCHER MODAL (Mobile & Desktop) -->
+      <!-- SIGN IN MODAL -->
       <div id="traveler-modal" class="glass-modal hidden" role="dialog" aria-modal="true"
         aria-labelledby="traveler-modal-title">
         <div class="glass-modal-card small">
           <div class="modal-header">
             <div>
-              <div class="modal-eyebrow">Switch Persona</div>
-              <h3 class="modal-title" id="traveler-modal-title">Who is at the shore?</h3>
+              <div class="modal-eyebrow">Account</div>
+              <h3 class="modal-title" id="traveler-modal-title">Sign in</h3>
             </div>
             <button id="traveler-modal-close" class="modal-close-btn" type="button" aria-label="Close">&times;</button>
           </div>
-          <div id="firebase-auth-section" class="auth-section hidden">
+          <div id="firebase-auth-section" class="auth-section">
             <div class="auth-status-row">
-              <span id="auth-status-text" class="auth-status-text">Guest at sea</span>
+              <span id="auth-status-text" class="auth-status-text">Not signed in</span>
               <button id="auth-signout-btn" class="auth-signout-btn hidden" type="button">Sign out</button>
             </div>
             <div id="auth-form-fields" class="auth-form-fields">
+              <button id="auth-google-btn" type="button" class="ice-cta-btn compact">Continue with Google</button>
+              <div class="auth-divider"><span>or with email</span></div>
               <input id="auth-email" type="email" placeholder="Email" autocomplete="email" />
               <input id="auth-password" type="password" placeholder="Password (6+ chars)" autocomplete="current-password" />
               <div class="auth-btn-row">
-                <button id="auth-signin-btn" type="button" class="ice-cta-btn compact">Sign in</button>
+                <button id="auth-signin-btn" type="button" class="auth-secondary-btn">Sign in</button>
                 <button id="auth-signup-btn" type="button" class="auth-secondary-btn">Sign up</button>
               </div>
-              <button id="auth-google-btn" type="button" class="auth-google-btn">Continue with Google</button>
             </div>
           </div>
-          <div id="modal-traveler-list" class="traveler-modal-list"></div>
-          <form id="new-traveler-form" class="new-traveler-form">
-            <input id="new-traveler-name" type="text" maxlength="32" placeholder="Your name (e.g. Elena)" required />
-            <input id="new-traveler-city" type="text" maxlength="32" placeholder="City (e.g. Lisbon)" required />
-            <button type="submit" class="ice-cta-btn compact">Join the ocean</button>
-          </form>
         </div>
       </div>
 
