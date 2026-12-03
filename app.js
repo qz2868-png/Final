@@ -750,6 +750,40 @@
   }
 
   // --- Account & Session ---
+  function isSignedIn() {
+    if (window.firebase && window.firebase.auth && useFirebase) {
+      const fbUser = window.firebase.auth().currentUser;
+      return Boolean(fbUser && !fbUser.isAnonymous);
+    }
+    return Boolean(state.currentUser && state.currentUser.id !== 'guest' && state.currentUser.name !== 'Sign in');
+  }
+
+  function promptSignIn(reason) {
+    showToast(reason || 'Please sign in to continue');
+    $('traveler-modal').classList.remove('hidden');
+  }
+
+  function clearPreviousSessionState() {
+    state.drift.queue = [];
+    state.drift.currentIndex = 0;
+    state.home.bottles = [];
+    state.home.saved = [];
+    state.home.allDates = new Set();
+    state.home.selectedDate = null;
+
+    $('found-origin-text').textContent = '';
+    $('found-feeling-tag').textContent = '';
+    $('found-author-name').textContent = '';
+    $('found-title').textContent = '';
+    $('found-message').textContent = '';
+    $('reply-header-title').textContent = 'Reply';
+    $('reply-original-snippet').textContent = '';
+    $('reply-message').value = '';
+    $('reply-counter').textContent = '0 / 2,000';
+    $('home-bottle-list').innerHTML = '';
+    updateBottlePreviewMeta();
+  }
+
   async function loadUsers() {
     const fbUser = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null;
     if (fbUser && !fbUser.isAnonymous) {
@@ -767,6 +801,7 @@
   }
 
   async function switchTraveler(user) {
+    clearPreviousSessionState();
     state.currentUser = user;
     state.compose.city = user.city || 'By the sea';
     syncTravelerUI();
@@ -774,14 +809,18 @@
     if (state.activeScreen === 'home') {
       await loadHomeData();
     } else if (state.activeScreen === 'found' || state.activeScreen === 'reply') {
-      renderCurrentDriftBottle();
-      if (state.activeScreen === 'reply') setScreen('found');
+      setScreen('bottle');
     }
   }
 
   // --- Drift / Explore Bottles (Screens 1, 4, 5) ---
   async function loadDriftQueue(excludeId = '') {
-    if (!state.currentUser) return;
+    if (!state.currentUser || !isSignedIn()) {
+      state.drift.queue = [];
+      state.drift.currentIndex = 0;
+      updateBottlePreviewMeta();
+      return;
+    }
     const qs = new URLSearchParams({ user_id: state.currentUser.id });
     if (excludeId) qs.set('exclude_id', excludeId);
     const data = await api(`/api/bottles/drift?${qs.toString()}`);
@@ -791,7 +830,7 @@
   }
 
   function currentDriftBottle() {
-    if (!state.drift.queue.length) return null;
+    if (!isSignedIn() || !state.drift.queue.length) return null;
     return state.drift.queue[state.drift.currentIndex % state.drift.queue.length];
   }
 
@@ -810,6 +849,10 @@
     const metaEl = $('drift-bottle-meta-text');
     const openBtn = $('open-bottle-btn');
     openBtn.disabled = false;
+    if (!isSignedIn()) {
+      metaEl.textContent = 'Sign in to receive bottles';
+      return;
+    }
     if (!b) {
       metaEl.textContent = 'Waiting for bottles from travelers';
       return;
@@ -819,6 +862,12 @@
   }
 
   function openCurrentDriftBottle() {
+    if (!isSignedIn()) {
+      clearPreviousSessionState();
+      setScreen('bottle');
+      promptSignIn('Please sign in to explore bottles');
+      return;
+    }
     const b = currentDriftBottle();
     if (!b) {
       showToast('No bottles from other logged-in travelers yet');
@@ -1470,6 +1519,12 @@
     navItems.home.addEventListener('click', () => setScreen('home'));
     navItems.ocean.addEventListener('click', () => setScreen('bottle'));
     navItems.explore.addEventListener('click', () => {
+      if (!isSignedIn()) {
+        clearPreviousSessionState();
+        setScreen('bottle');
+        promptSignIn('Please sign in to explore bottles');
+        return;
+      }
       if (state.activeScreen === 'bottle') {
         openCurrentDriftBottle();
       } else if (state.activeScreen === 'found' || state.activeScreen === 'reply') {
@@ -1489,6 +1544,12 @@
         syncAuthUI(fbUser);
         if (fbUser && !fbUser.isAnonymous && useFirebase) {
           await ensureAuthTraveler(fbUser);
+        } else {
+          clearPreviousSessionState();
+          await loadUsers();
+          if (state.activeScreen === 'found' || state.activeScreen === 'reply') {
+            setScreen('bottle');
+          }
         }
       });
 
@@ -1537,8 +1598,9 @@
           try {
             await auth.signInAnonymously();
           } catch (_) {}
+          clearPreviousSessionState();
           await loadUsers();
-          if (state.activeScreen === 'home') await loadHomeData();
+          setScreen('bottle');
           $('traveler-modal').classList.add('hidden');
           showToast('Signed out');
         } catch (err) {
