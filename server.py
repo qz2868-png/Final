@@ -16,7 +16,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
+STATIC_DIR = BASE_DIR
+ALLOWED_STATIC_FILES = {"index.html", "styles.css", "app.js"}
 DB_PATH = BASE_DIR / "bottles.db"
 MAX_MESSAGE_LEN = 2000
 MAX_TITLE_LEN = 120
@@ -829,10 +830,10 @@ class BottleHandler(BaseHTTPRequestHandler):
 
     def _serve_static(self, path: str) -> None:
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
+        if rel not in ALLOWED_STATIC_FILES:
+            rel = "index.html"
         target = (STATIC_DIR / rel).resolve()
         if not str(target).startswith(str(STATIC_DIR.resolve())) or not target.is_file():
-            target = STATIC_DIR / "index.html"
-        if not target.is_file():
             self.send_error(HTTPStatus.NOT_FOUND, "Static file not found")
             return
         ctype, _ = mimetypes.guess_type(str(target))
@@ -845,7 +846,6 @@ class BottleHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    STATIC_DIR.mkdir(parents=True, exist_ok=True)
     init_db()
     port = int(os.environ.get("PORT", "8765"))
     server = ThreadingHTTPServer(("127.0.0.1", port), BottleHandler)

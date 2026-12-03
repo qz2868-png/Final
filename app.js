@@ -54,12 +54,327 @@
     explore: $('nav-explore'),
   };
 
-  // --- API Helper ---
+  // --- API & Static GitHub Pages Fallback Store ---
+  const LOCAL_DB_KEY = 'star_bottle_db_v1';
+  let useLocalStore =
+    window.location.protocol === 'file:' ||
+    window.location.hostname.endsWith('github.io');
+
+  function seedLocalStore() {
+    const now = new Date().toISOString();
+    return {
+      users: [
+        { id: 'mira', name: 'Mira', city: 'New York', created_at: now },
+        { id: 'fern', name: 'Fern', city: 'Porto', created_at: now },
+        { id: 'sora', name: 'Sora', city: 'Kyoto', created_at: now },
+        { id: 'elias', name: 'Elias', city: 'Reykjavik', created_at: now },
+        { id: 'clara', name: 'Clara', city: 'Toronto', created_at: now },
+      ],
+      bottles: [
+        {
+          id: 'b-mira-nov24', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: 'Toronto',
+          title: 'Sunday Afternoon',
+          message: 'Sat by the window with warm tea while rain traced lines down the glass. For the first time in weeks, my shoulders dropped and the noise quieted down.',
+          feeling: 'Calm', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-24', days_at_sea: 8, is_flagged: 0, created_at: '2026-11-24T16:20:00Z',
+        },
+        {
+          id: 'b-mira-nov19', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
+          title: 'Midnight Train',
+          message: 'Everyone on the carriage looked tired, yet someone gave up their seat with a gentle smile. Small kindnesses keep me anchored.',
+          feeling: 'Grateful', visibility: 'private', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-19', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-19T23:10:00Z',
+        },
+        {
+          id: 'b-mira-nov12', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: 'Lisbon',
+          title: 'Unfinished Letter',
+          message: 'I keep thinking about the version of me from five years ago—how scared she was, and how proud she would be to see us still trying.',
+          feeling: 'Nostalgic', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-12', days_at_sea: 14, is_flagged: 0, created_at: '2026-11-12T20:45:00Z',
+        },
+        {
+          id: 'b-mira-nov06', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
+          title: 'First Frost',
+          message: 'The air smelled like cedar and cold stone this morning. Trying to let this season move slowly instead of rushing through it.',
+          feeling: 'Hopeful', visibility: 'private', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-06', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-06T08:15:00Z',
+        },
+        {
+          id: 'b-mira-nov05', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
+          title: 'Quiet Hours',
+          message: 'Turned off all notifications after dinner and read twenty pages by candlelight. Felt like reclaiming a piece of the sky.',
+          feeling: 'Calm', visibility: 'private', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-05', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-05T21:30:00Z',
+        },
+        {
+          id: 'b-mira-nov02', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
+          title: 'Paper Lanterns',
+          message: 'Wrote down three worries and folded them away. Not everything needs an immediate answer.',
+          feeling: 'Wonder', visibility: 'private', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-02', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-02T19:00:00Z',
+        },
+        {
+          id: 'b-mira-nov01', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: null,
+          title: 'November Dawn',
+          message: 'A soft gold ribbon along the horizon. Hoping this month feels gentler than the last.',
+          feeling: 'Hopeful', visibility: 'private', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-01', days_at_sea: 0, is_flagged: 0, created_at: '2026-11-01T07:40:00Z',
+        },
+        {
+          id: 'b-mira-dec01', author_id: 'mira', author_name: 'Mira', origin_city: 'New York', destination_city: 'Kyoto',
+          title: 'December Lantern',
+          message: 'First evening of December. Sending out a quiet wish that whoever finds this bottle finds a moment of peace tonight.',
+          feeling: 'Hopeful', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-12-01', days_at_sea: 1, is_flagged: 0, created_at: '2026-12-01T21:00:00Z',
+        },
+        {
+          id: 'b-fern-porto', author_id: 'fern', author_name: 'Fern', origin_city: 'Porto', destination_city: null,
+          title: 'For the days in between.',
+          message: "Maybe a meaningful life doesn't have to be a loud one.\n\nLately, it's watering my plants, calling my sister, and noticing the sky on the way home.",
+          feeling: 'Calm', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-20', days_at_sea: 12, is_flagged: 0, created_at: '2026-11-20T18:30:00Z',
+        },
+        {
+          id: 'b-sora-kyoto', author_id: 'sora', author_name: 'Sora', origin_city: 'Kyoto', destination_city: null,
+          title: 'Rain on the cedar eaves',
+          message: 'Spent the afternoon listening to rain drum on wooden eaves. If you are carrying something heavy today, you are allowed to set it down for an hour and breathe.',
+          feeling: 'Grateful', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-28', days_at_sea: 4, is_flagged: 0, created_at: '2026-11-28T15:10:00Z',
+        },
+        {
+          id: 'b-elias-reykjavik', author_id: 'elias', author_name: 'Elias', origin_city: 'Reykjavik', destination_city: null,
+          title: 'Green ribbons overhead',
+          message: 'Stepped outside at midnight to check the harbour and caught faint northern lights flickering above the tide. Even in winter, the dark knows how to glow.',
+          feeling: 'Wonder', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-23', days_at_sea: 9, is_flagged: 0, created_at: '2026-11-23T23:50:00Z',
+        },
+        {
+          id: 'b-clara-toronto', author_id: 'clara', author_name: 'Clara', origin_city: 'Toronto', destination_city: null,
+          title: 'Halfway through the storm',
+          message: 'Moved to a new city alone this autumn. Tonight I cooked soup for one and played an old record—lonely, yes, but strangely brave too.',
+          feeling: 'Reflective', visibility: 'ocean', image_data: null, ink_style: 'handwritten',
+          entry_date: '2026-11-29', days_at_sea: 3, is_flagged: 0, created_at: '2026-11-29T20:05:00Z',
+        },
+      ],
+      replies: [
+        {
+          id: 'r-1', bottle_id: 'b-mira-nov24', sender_id: 'clara', sender_name: 'Clara', sender_city: 'Toronto',
+          message: 'Your bottle washed ashore here right after a long shift. Reading about your rain-streaked window made me pause and make tea too. Thank you for the quiet reminder.',
+          is_read: 0, created_at: '2026-11-26T14:20:00Z',
+        },
+        {
+          id: 'r-2', bottle_id: 'b-mira-nov24', sender_id: 'fern', sender_name: 'Fern', sender_city: 'Porto',
+          message: 'Rainy Sundays have a magic of their own. Sending warmth across the Atlantic—may the coming week hold that same stillness for you.',
+          is_read: 0, created_at: '2026-11-28T19:45:00Z',
+        },
+      ],
+      bookmarks: [],
+      tossed_back: [],
+    };
+  }
+
+  function loadLocalDb() {
+    try {
+      const raw = localStorage.getItem(LOCAL_DB_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const seeded = seedLocalStore();
+    localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(seeded));
+    return seeded;
+  }
+
+  function saveLocalDb(db) {
+    localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db));
+  }
+
+  function serializeLocalBottle(b, userId, db) {
+    const isAuthor = b.author_id === userId;
+    const bReplies = db.replies.filter((r) => r.bottle_id === b.id);
+    return {
+      ...b,
+      reply_count: bReplies.length,
+      unread_count: isAuthor ? bReplies.filter((r) => !r.is_read).length : 0,
+      is_bookmarked: db.bookmarks.some((bm) => bm.user_id === userId && bm.bottle_id === b.id),
+      has_replied: bReplies.some((r) => r.sender_id === userId),
+      is_author: isAuthor,
+    };
+  }
+
+  async function localApi(url, options = {}) {
+    const db = loadLocalDb();
+    const method = (options.method || 'GET').toUpperCase();
+    const parsed = new URL(url, 'http://local');
+    const path = parsed.pathname;
+    const params = parsed.searchParams;
+    const userId = params.get('user_id') || 'mira';
+    const body = options.body ? JSON.parse(options.body) : {};
+
+    if (path === '/api/users' && method === 'GET') {
+      return { users: db.users };
+    }
+    if (path === '/api/users' && method === 'POST') {
+      const name = String(body.name || '').trim().slice(0, 40);
+      const city = String(body.city || 'By the sea').trim().slice(0, 40) || 'By the sea';
+      if (!name) throw new Error('Name is required');
+      const user = { id: `u-${Math.random().toString(36).slice(2, 10)}`, name, city, created_at: new Date().toISOString() };
+      db.users.push(user);
+      saveLocalDb(db);
+      return { user };
+    }
+    if (path === '/api/bottles/mine' && method === 'GET') {
+      const month = (params.get('month') || '').trim();
+      const own = db.bottles
+        .filter((b) => b.author_id === userId && (!month || b.entry_date.startsWith(month)))
+        .sort((a, b) => (b.entry_date + b.created_at).localeCompare(a.entry_date + a.created_at));
+      const savedIds = new Set(db.bookmarks.filter((bm) => bm.user_id === userId).map((bm) => bm.bottle_id));
+      const saved = db.bottles.filter((b) => savedIds.has(b.id) && b.author_id !== userId && !b.is_flagged);
+      const allDates = [...new Set(db.bottles.filter((b) => b.author_id === userId).map((b) => b.entry_date))].sort();
+      return {
+        bottles: own.map((b) => serializeLocalBottle(b, userId, db)),
+        saved: saved.map((b) => serializeLocalBottle(b, userId, db)),
+        all_dates: allDates,
+      };
+    }
+    if (path === '/api/bottles/drift' && method === 'GET') {
+      const excludeId = params.get('exclude_id') || '';
+      const tossedIds = new Set(db.tossed_back.filter((t) => t.user_id === userId).map((t) => t.bottle_id));
+      let rows = db.bottles.filter(
+        (b) => b.visibility === 'ocean' && b.author_id !== userId && !b.is_flagged && b.id !== excludeId && !tossedIds.has(b.id)
+      );
+      if (!rows.length) {
+        db.tossed_back = db.tossed_back.filter((t) => t.user_id !== userId);
+        saveLocalDb(db);
+        rows = db.bottles.filter(
+          (b) => b.visibility === 'ocean' && b.author_id !== userId && !b.is_flagged && b.id !== excludeId
+        );
+      }
+      rows.sort((a, b) => (a.id === 'b-fern-porto' ? -1 : b.id === 'b-fern-porto' ? 1 : b.created_at.localeCompare(a.created_at)));
+      return { bottles: rows.map((b) => serializeLocalBottle(b, userId, db)) };
+    }
+    if (path === '/api/bottles' && method === 'POST') {
+      const uid = String(body.user_id || 'mira');
+      const user = db.users.find((u) => u.id === uid);
+      if (!user) throw new Error('User not found');
+      const message = String(body.message || '').trim();
+      if (!message || message.length > 2000) throw new Error('Message must be 1–2,000 characters');
+      const visibility = body.visibility === 'private' ? 'private' : 'ocean';
+      const bottle = {
+        id: `b-${Math.random().toString(36).slice(2, 12)}`,
+        author_id: user.id,
+        author_name: user.name,
+        origin_city: String(body.origin_city || '').trim() || user.city,
+        destination_city: null,
+        title: String(body.title || '').trim().slice(0, 120) || 'Untitled Star',
+        message,
+        feeling: String(body.feeling || 'Calm').trim() || 'Calm',
+        visibility,
+        image_data: body.image_data || null,
+        ink_style: 'handwritten',
+        entry_date: String(body.entry_date || '').trim() || new Date().toISOString().slice(0, 10),
+        days_at_sea: visibility === 'ocean' ? 1 : 0,
+        is_flagged: 0,
+        created_at: new Date().toISOString(),
+      };
+      db.bottles.push(bottle);
+      saveLocalDb(db);
+      return { bottle: serializeLocalBottle(bottle, uid, db) };
+    }
+
+    const parts = path.split('/').filter(Boolean);
+    if (parts[0] === 'api' && parts[1] === 'bottles' && parts[2]) {
+      const bottleId = parts[2];
+      const action = parts[3];
+      const bottle = db.bottles.find((b) => b.id === bottleId);
+      if (!bottle) throw new Error('Bottle not found');
+
+      if (!action && method === 'GET') {
+        if (bottle.visibility === 'private' && bottle.author_id !== userId) throw new Error('This bottle is private');
+        const out = serializeLocalBottle(bottle, userId, db);
+        out.replies = db.replies
+          .filter((r) => r.bottle_id === bottleId && (bottle.author_id === userId || r.sender_id === userId))
+          .sort((a, b) => b.created_at.localeCompare(a.created_at));
+        return { bottle: out };
+      }
+      if (!action && method === 'DELETE') {
+        if (bottle.author_id !== userId) throw new Error('Only author can delete');
+        db.bottles = db.bottles.filter((b) => b.id !== bottleId);
+        db.replies = db.replies.filter((r) => r.bottle_id !== bottleId);
+        saveLocalDb(db);
+        return { deleted: true };
+      }
+      if (method === 'POST') {
+        const uid = String(body.user_id || 'mira');
+        if (action === 'reply') {
+          if (bottle.visibility !== 'ocean') throw new Error('Cannot reply to a private bottle');
+          const sender = db.users.find((u) => u.id === uid);
+          const msg = String(body.message || '').trim();
+          if (!sender || !msg) throw new Error('Reply cannot be empty');
+          const reply = {
+            id: `r-${Math.random().toString(36).slice(2, 12)}`,
+            bottle_id: bottleId,
+            sender_id: sender.id,
+            sender_name: sender.name,
+            sender_city: sender.city,
+            message: msg,
+            is_read: 0,
+            created_at: new Date().toISOString(),
+          };
+          db.replies.push(reply);
+          if (!bottle.destination_city && sender.city) bottle.destination_city = sender.city;
+          saveLocalDb(db);
+          return { reply };
+        }
+        if (action === 'bookmark') {
+          const idx = db.bookmarks.findIndex((bm) => bm.user_id === uid && bm.bottle_id === bottleId);
+          if (idx >= 0) {
+            db.bookmarks.splice(idx, 1);
+            saveLocalDb(db);
+            return { bookmarked: false };
+          }
+          db.bookmarks.push({ user_id: uid, bottle_id: bottleId, created_at: new Date().toISOString() });
+          saveLocalDb(db);
+          return { bookmarked: true };
+        }
+        if (action === 'toss') {
+          if (!db.tossed_back.some((t) => t.user_id === uid && t.bottle_id === bottleId)) {
+            db.tossed_back.push({ user_id: uid, bottle_id: bottleId, created_at: new Date().toISOString() });
+            saveLocalDb(db);
+          }
+          return { tossed: true };
+        }
+        if (action === 'flag') {
+          bottle.is_flagged = 1;
+          saveLocalDb(db);
+          return { flagged: true };
+        }
+        if (action === 'read') {
+          if (bottle.author_id === uid) {
+            db.replies.forEach((r) => {
+              if (r.bottle_id === bottleId) r.is_read = 1;
+            });
+            saveLocalDb(db);
+          }
+          return { read: true };
+        }
+      }
+    }
+    throw new Error('Unknown endpoint');
+  }
+
   async function api(url, options = {}) {
-    const res = await fetch(url, {
+    if (useLocalStore) {
+      return localApi(url, options);
+    }
+    const targetUrl = url.startsWith('/') ? `.${url}` : url;
+    const res = await fetch(targetUrl, {
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
       ...options,
     });
+    const ctype = res.headers.get('content-type') || '';
+    if (!ctype.includes('application/json')) {
+      useLocalStore = true;
+      return localApi(url, options);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new Error(data.error || `Request failed (${res.status})`);
@@ -940,6 +1255,18 @@
 
   // --- Boot ---
   async function boot() {
+    if (!useLocalStore) {
+      try {
+        const res = await fetch('./api/health');
+        const ctype = res.headers.get('content-type') || '';
+        if (!res.ok || !ctype.includes('application/json')) {
+          useLocalStore = true;
+        }
+      } catch (_) {
+        useLocalStore = true;
+      }
+    }
+
     initOceanCanvas();
     initComposeScreen();
     initHomeScreen();

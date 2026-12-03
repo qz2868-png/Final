@@ -75,6 +75,12 @@ class StarBottleServerTest(unittest.TestCase):
             self.assertIn(ctype, headers.get("content-type", ""))
             self.assertGreater(len(body), 100)
 
+        # Ensure server source is never served as static asset
+        status, headers, body = self.invoke("GET", "/server.py")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers.get("content-type", ""))
+        self.assertNotIn(b"BottleHandler", body)
+
     def test_seeded_drift_and_home_bottles(self) -> None:
         status, drift = self.request_json("GET", "/api/bottles/drift?user_id=mira")
         self.assertEqual(status, 200)
