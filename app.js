@@ -78,6 +78,16 @@
       if (!window.firebase.apps.length) {
         window.firebase.initializeApp(FIREBASE_CONFIG);
       }
+      if (window.firebase.auth) {
+        const auth = window.firebase.auth();
+        if (!auth.currentUser) {
+          try {
+            await auth.signInAnonymously();
+          } catch (_) {
+            // Anonymous auth may be disabled; Email/Google sign-in remains available
+          }
+        }
+      }
       const db = window.firebase.firestore();
       const snap = await db.collection('users').limit(1).get();
       if (snap.empty) {
@@ -95,6 +105,42 @@
       console.warn('Firestore unavailable, falling back:', err?.message || err);
       return false;
     }
+  }
+
+  function syncAuthUI(fbUser) {
+    const section = $('firebase-auth-section');
+    if (!window.firebase || !window.firebase.auth || !useFirebase) {
+      section.classList.add('hidden');
+      return;
+    }
+    section.classList.remove('hidden');
+    const isSignedInAccount = fbUser && !fbUser.isAnonymous;
+    $('auth-status-text').textContent = isSignedInAccount
+      ? `Signed in: ${fbUser.displayName || fbUser.email}`
+      : 'Guest session (sign in to sync)';
+    $('auth-signout-btn').classList.toggle('hidden', !isSignedInAccount);
+    $('auth-form-fields').classList.toggle('hidden', Boolean(isSignedInAccount));
+  }
+
+  async function ensureAuthTraveler(fbUser) {
+    if (!fbUser || fbUser.isAnonymous || !firestoreDb) return;
+    const ref = firestoreDb.collection('users').doc(fbUser.uid);
+    const doc = await ref.get();
+    if (!doc.exists) {
+      const name =
+        fbUser.displayName ||
+        (fbUser.email ? fbUser.email.split('@')[0] : 'Traveler');
+      const userObj = {
+        id: fbUser.uid,
+        name: name.slice(0, 40),
+        city: 'By the sea',
+        created_at: new Date().toISOString(),
+      };
+      await ref.set(userObj);
+    }
+    await loadUsers();
+    const matched = state.users.find((u) => u.id === fbUser.uid);
+    if (matched) await switchTraveler(matched);
   }
 
   async function firebaseApi(url, options = {}) {
@@ -1485,6 +1531,67 @@
     $('traveler-modal-close').addEventListener('click', () => {
       $('traveler-modal').classList.add('hidden');
     });
+
+    if (window.firebase && window.firebase.auth) {
+      const auth = window.firebase.auth();
+      auth.onAuthStateChanged(async (fbUser) => {
+        syncAuthUI(fbUser);
+        if (fbUser && !fbUser.isAnonymous && useFirebase) {
+          await ensureAuthTraveler(fbUser);
+        }
+      });
+
+      $('auth-signin-btn').addEventListener('click', async () => {
+        const email = $('auth-email').value.trim();
+        const password = $('auth-password').value;
+        if (!email || !password) return showToast('Enter email and password');
+        try {
+          await auth.signInWithEmailAndPassword(email, password);
+          $('auth-password').value = '';
+          $('traveler-modal').classList.add('hidden');
+          showToast('Signed in');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      $('auth-signup-btn').addEventListener('click', async () => {
+        const email = $('auth-email').value.trim();
+        const password = $('auth-password').value;
+        if (!email || password.length < 6) return showToast('Use an email and 6+ char password');
+        try {
+          await auth.createUserWithEmailAndPassword(email, password);
+          $('auth-password').value = '';
+          $('traveler-modal').classList.add('hidden');
+          showToast('Account created');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      $('auth-google-btn').addEventListener('click', async () => {
+        try {
+          const provider = new window.firebase.auth.GoogleAuthProvider();
+          await auth.signInWithPopup(provider);
+          $('traveler-modal').classList.add('hidden');
+          showToast('Signed in with Google');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      $('auth-signout-btn').addEventListener('click', async () => {
+        try {
+          await auth.signOut();
+          try {
+            await auth.signInAnonymously();
+          } catch (_) {}
+          showToast('Signed out');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
 
     $('new-traveler-form').addEventListener('submit', async (e) => {
       e.preventDefault();

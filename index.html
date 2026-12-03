@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -8,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
+    rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
+
 <body>
   <!-- Centered App Stage -->
   <div class="stage">
@@ -47,7 +48,8 @@
                 </linearGradient>
                 <filter id="corkGrain" x="0%" y="0%" width="100%" height="100%">
                   <feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="4" seed="7" result="noise" />
-                  <feColorMatrix type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.14  0 0 0 0 0.08  0 0 0 0.45 0" in="noise" result="grain" />
+                  <feColorMatrix type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.14  0 0 0 0 0.08  0 0 0 0.45 0"
+                    in="noise" result="grain" />
                   <feComposite in="grain" in2="SourceGraphic" operator="atop" />
                 </filter>
 
@@ -102,7 +104,8 @@
 
                 <!-- Clip Path for Interior Water & Star -->
                 <clipPath id="bottleInteriorClip">
-                  <path d="M119 74 L201 74 L201 118 C201 146 270 162 270 220 L270 390 C270 424 236 440 160 440 C84 440 50 424 50 390 L50 220 C50 162 119 146 119 118 Z" />
+                  <path
+                    d="M119 74 L201 74 L201 118 C201 146 270 162 270 220 L270 390 C270 424 236 440 160 440 C84 440 50 424 50 390 L50 220 C50 162 119 146 119 118 Z" />
                 </clipPath>
 
                 <filter id="starInnerGlow" x="-45%" y="-45%" width="190%" height="190%">
@@ -119,7 +122,8 @@
 
               <!-- Cork Stopper -->
               <g class="cork-group" id="bottle-cork">
-                <path d="M111 26 C111 21 209 21 209 26 L201 78 C201 84 119 84 119 78 Z" fill="url(#corkGrad)" filter="url(#corkGrain)" />
+                <path d="M111 26 C111 21 209 21 209 26 L201 78 C201 84 119 84 119 78 Z" fill="url(#corkGrad)"
+                  filter="url(#corkGrain)" />
                 <ellipse cx="160" cy="26" rx="49" ry="5.5" fill="url(#corkTop)" />
               </g>
 
@@ -136,66 +140,30 @@
                 <circle cx="164" cy="230" r="82" fill="url(#bottleStarHalo)" opacity="0.58" />
 
                 <!-- Glowing Floating Star (Slightly Tilted, Upper Half Above Water) -->
-                <g
-                  class="bottle-floating-star bottle-star-add"
-                  id="bottle-star-add-btn"
-                  filter="url(#starInnerGlow)"
-                  role="button"
-                  tabindex="0"
-                  aria-label="Create new bottle"
-                >
-                  <path
-                    transform="rotate(-10 164 226)"
+                <g class="bottle-floating-star bottle-star-add" id="bottle-star-add-btn" filter="url(#starInnerGlow)"
+                  role="button" tabindex="0" aria-label="Create new bottle">
+                  <path transform="rotate(-10 164 226)"
                     d="M164 180 C169 180 172 194 178 200 C184 206 200 204 203 210 C206 216 193 227 191 234 C189 242 199 255 194 260 C189 265 175 256 164 256 C153 256 139 265 134 260 C129 255 139 242 137 234 C135 227 122 216 125 210 C128 204 144 206 150 200 C156 194 159 180 164 180 Z"
-                    fill="url(#bottleStarFill)"
-                  />
+                    fill="url(#bottleStarFill)" />
                   <!-- Interactive Add (+) Icon on the Star -> Navigates to Screen 2 (New bottle) -->
-                  <circle
-                    class="bottle-star-add-ring"
-                    cx="166"
-                    cy="228"
-                    r="13.5"
-                    fill="rgba(255, 255, 255, 0.28)"
-                    stroke="rgba(255, 255, 255, 0.72)"
-                    stroke-width="1.15"
-                  />
-                  <path
-                    d="M166 222.5 V233.5 M160.5 228 H171.5"
-                    stroke="rgba(255, 255, 255, 0.96)"
-                    stroke-width="1.65"
-                    stroke-linecap="round"
-                  />
+                  <circle class="bottle-star-add-ring" cx="166" cy="228" r="13.5" fill="rgba(255, 255, 255, 0.28)"
+                    stroke="rgba(255, 255, 255, 0.72)" stroke-width="1.15" />
+                  <path d="M166 222.5 V233.5 M160.5 228 H171.5" stroke="rgba(255, 255, 255, 0.96)" stroke-width="1.65"
+                    stroke-linecap="round" />
                 </g>
 
                 <!-- Starry Ocean Water Fill (Only inside bottle) -->
                 <g class="bottle-water-wave" pointer-events="none">
-                  <path
-                    d="M46 244 Q98 237 160 245 T274 243 L274 446 L46 446 Z"
-                    fill="url(#bottleWater)"
-                  />
+                  <path d="M46 244 Q98 237 160 245 T274 243 L274 446 L46 446 Z" fill="url(#bottleWater)" />
                   <ellipse cx="152" cy="336" rx="85" ry="70" fill="url(#waterNebula)" />
                   <!-- Submerged Star Reflection Echo -->
-                  <path
-                    transform="rotate(-10 164 226)"
+                  <path transform="rotate(-10 164 226)"
                     d="M137 244 L191 244 C189 250 199 256 194 261 C189 266 175 258 164 258 C153 258 139 266 134 261 C129 256 139 250 137 244 Z"
-                    fill="#ffe57b"
-                    opacity="0.34"
-                    filter="url(#softBlur)"
-                  />
+                    fill="#ffe57b" opacity="0.34" filter="url(#softBlur)" />
                   <!-- Shimmering Cyan Meniscus Waterline -->
-                  <path
-                    d="M50 244 Q98 237 160 245 T270 243"
-                    stroke="#8cf3ff"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    opacity="0.88"
-                  />
-                  <path
-                    d="M54 248 Q106 242 160 249 T266 247"
-                    stroke="#4cc3e8"
-                    stroke-width="1.1"
-                    opacity="0.52"
-                  />
+                  <path d="M50 244 Q98 237 160 245 T270 243" stroke="#8cf3ff" stroke-width="2.2" stroke-linecap="round"
+                    opacity="0.88" />
+                  <path d="M54 248 Q106 242 160 249 T266 247" stroke="#4cc3e8" stroke-width="1.1" opacity="0.52" />
                 </g>
 
                 <!-- Fine Stardust Particles Inside Bottle Water Only -->
@@ -224,37 +192,26 @@
               <!-- Outer Glass Shell & Broad Shoulders -->
               <path
                 d="M108 72 C108 66 212 66 212 72 L212 80 C212 84 205 86 205 90 L205 118 C205 147 274 164 274 222 L274 392 C274 428 238 446 160 446 C82 446 46 428 46 392 L46 222 C46 164 115 147 115 118 L115 90 C115 86 108 84 108 80 Z"
-                fill="url(#glassShell)"
-                stroke="rgba(185, 222, 255, 0.36)"
-                stroke-width="1.8"
-                pointer-events="none"
-              />
+                fill="url(#glassShell)" stroke="rgba(185, 222, 255, 0.36)" stroke-width="1.8" pointer-events="none" />
 
               <!-- Thick Glass Lip -->
-              <ellipse cx="160" cy="73" rx="52" ry="6.5" stroke="rgba(210, 236, 255, 0.48)" stroke-width="1.8" fill="rgba(165, 212, 255, 0.08)" pointer-events="none" />
+              <ellipse cx="160" cy="73" rx="52" ry="6.5" stroke="rgba(210, 236, 255, 0.48)" stroke-width="1.8"
+                fill="rgba(165, 212, 255, 0.08)" pointer-events="none" />
 
               <!-- Upper-Left Curved Glass Shoulder Specular Highlight -->
-              <ellipse cx="106" cy="198" rx="48" ry="68" transform="rotate(-24 106 198)" fill="url(#shoulderSpec)" opacity="0.58" pointer-events="none" />
+              <ellipse cx="106" cy="198" rx="48" ry="68" transform="rotate(-24 106 198)" fill="url(#shoulderSpec)"
+                opacity="0.58" pointer-events="none" />
 
               <!-- Left & Right Rim Reflections -->
               <path
                 d="M58 224 C58 188 88 168 114 150 L114 176 C94 192 74 208 74 228 L74 388 C74 404 84 414 98 420 C72 414 58 402 58 386 Z"
-                fill="url(#glassHighlightL)"
-                opacity="0.45"
-                pointer-events="none"
-              />
+                fill="url(#glassHighlightL)" opacity="0.45" pointer-events="none" />
               <path
                 d="M262 224 C262 194 240 176 220 162 L228 184 C244 196 250 210 250 228 L250 390 C250 404 240 413 226 418 C248 412 262 400 262 384 Z"
-                fill="url(#glassHighlightR)"
-                opacity="0.42"
-                pointer-events="none"
-              />
+                fill="url(#glassHighlightR)" opacity="0.42" pointer-events="none" />
               <!-- Bottom Glass Base Refraction -->
-              <path
-                d="M66 412 C94 434 226 434 254 412 C236 438 204 443 160 443 C116 443 84 438 66 412 Z"
-                fill="rgba(175, 222, 255, 0.28)"
-                pointer-events="none"
-              />
+              <path d="M66 412 C94 434 226 434 254 412 C236 438 204 443 160 443 C116 443 84 438 66 412 Z"
+                fill="rgba(175, 222, 255, 0.28)" pointer-events="none" />
             </svg>
           </div>
         </div>
@@ -264,7 +221,11 @@
             <div class="open-bottle-center">
               <span class="open-bottle-title">Open bottle</span>
               <span class="open-bottle-meta" id="drift-bottle-meta">
-                <svg class="pin-svg" viewBox="0 0 16 16" fill="none"><path d="M8 1.5A4.25 4.25 0 0 0 3.75 5.75C3.75 8.85 8 14 8 14s4.25-5.15 4.25-8.25A4.25 4.25 0 0 0 8 1.5Zm0 5.75a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z" fill="currentColor"/></svg>
+                <svg class="pin-svg" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M8 1.5A4.25 4.25 0 0 0 3.75 5.75C3.75 8.85 8 14 8 14s4.25-5.15 4.25-8.25A4.25 4.25 0 0 0 8 1.5Zm0 5.75a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"
+                    fill="currentColor" />
+                </svg>
                 <span id="drift-bottle-meta-text">Porto · 12 days at sea</span>
               </span>
             </div>
@@ -272,11 +233,9 @@
               <svg viewBox="0 0 40 40" fill="none">
                 <path
                   d="M20 4.5 C21.5 4.5 23 11.2 25.3 12.8 C27.6 14.5 34.4 13.7 35.1 15.8 C35.8 18 30.2 22.3 29.8 25 C29.4 27.8 33.4 33.4 31.6 34.8 C29.8 36.1 23.7 32.8 20 32.8 C16.3 32.8 10.2 36.1 8.4 34.8 C6.6 33.4 10.6 27.8 10.2 25 C9.8 22.3 4.2 18 4.9 15.8 C5.6 13.7 12.4 14.5 14.7 12.8 C17 11.2 18.5 4.5 20 4.5 Z"
-                  fill="rgba(255,255,255,0.14)"
-                  stroke="rgba(255,255,255,0.55)"
-                  stroke-width="1.4"
-                />
-                <path d="M15.5 20.5h9m-3.2-3.2 3.2 3.2-3.2 3.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.55)" stroke-width="1.4" />
+                <path d="M15.5 20.5h9m-3.2-3.2 3.2 3.2-3.2 3.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"
+                  stroke-linejoin="round" />
               </svg>
             </span>
           </button>
@@ -288,8 +247,11 @@
         <header class="top-bar">
           <button class="star-back-btn" id="compose-back-btn" type="button" aria-label="Back">
             <svg viewBox="0 0 42 42" fill="none">
-              <path d="M21 4.5 C22.8 4.5 24.4 11.6 26.8 13.3 C29.3 15 36.5 14.2 37.2 16.5 C38 18.8 32 23.3 31.6 26.2 C31.2 29.2 35.4 35.1 33.5 36.6 C31.5 38 25 34.5 21 34.5 C17 34.5 10.5 38 8.5 36.6 C6.6 35.1 10.8 29.2 10.4 26.2 C10 23.3 4 18.8 4.8 16.5 C5.5 14.2 12.7 15 15.2 13.3 C17.6 11.6 19.2 4.5 21 4.5 Z" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.38)" stroke-width="1.2" />
-              <path d="M22.8 16.5 18 21.2l4.8 4.8" stroke="rgba(255,255,255,0.88)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path
+                d="M21 4.5 C22.8 4.5 24.4 11.6 26.8 13.3 C29.3 15 36.5 14.2 37.2 16.5 C38 18.8 32 23.3 31.6 26.2 C31.2 29.2 35.4 35.1 33.5 36.6 C31.5 38 25 34.5 21 34.5 C17 34.5 10.5 38 8.5 36.6 C6.6 35.1 10.8 29.2 10.4 26.2 C10 23.3 4 18.8 4.8 16.5 C5.5 14.2 12.7 15 15.2 13.3 C17.6 11.6 19.2 4.5 21 4.5 Z"
+                fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.38)" stroke-width="1.2" />
+              <path d="M22.8 16.5 18 21.2l4.8 4.8" stroke="rgba(255,255,255,0.88)" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
           <h2 class="top-bar-title">New bottle</h2>
@@ -315,59 +277,67 @@
                 </radialGradient>
               </defs>
               <circle cx="180" cy="175" r="172" fill="url(#starOuterAura)" />
-              <path
-                class="star-body-path"
+              <path class="star-body-path"
                 d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z"
-                fill="url(#starSurfaceCompose)"
-              />
+                fill="url(#starSurfaceCompose)" />
               <!-- Subtle submerged water overlay on bottom half of star -->
               <clipPath id="composeStarClip">
-                <path d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z" />
+                <path
+                  d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z" />
               </clipPath>
               <g clip-path="url(#composeStarClip)">
                 <rect x="0" y="185" width="360" height="175" fill="rgba(16, 56, 102, 0.24)" />
-                <path d="M0 185 Q90 179 180 186 T360 185" stroke="rgba(148, 244, 255, 0.72)" stroke-width="2.5" fill="none" />
+                <path d="M0 185 Q90 179 180 186 T360 185" stroke="rgba(148, 244, 255, 0.72)" stroke-width="2.5"
+                  fill="none" />
               </g>
             </svg>
 
             <!-- Arc Action Icons around the Star (Matches Screen 2) -->
             <button class="star-orbit-btn orbit-tl" id="compose-focus-btn" type="button" title="Write in star">
-              <svg viewBox="0 0 20 20" fill="none"><path d="M13.8 3.2a2.1 2.1 0 0 1 3 3L7.2 15.8 3 17l1.2-4.2 9.6-9.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M13.8 3.2a2.1 2.1 0 0 1 3 3L7.2 15.8 3 17l1.2-4.2 9.6-9.6Z" stroke="currentColor"
+                  stroke-width="1.5" stroke-linejoin="round" />
+              </svg>
             </button>
 
             <div class="orbit-tr-cluster">
               <label class="star-orbit-mini" title="Attach photo memory">
                 <input type="file" id="compose-photo-input" accept="image/*" hidden />
-                <svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="8" r="1.4" fill="currentColor"/><path d="m3.5 14 4-4 3.5 3.2 2.5-2.2 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <rect x="2.5" y="3.5" width="15" height="13" rx="2.2" stroke="currentColor" stroke-width="1.4" />
+                  <circle cx="7" cy="8" r="1.4" fill="currentColor" />
+                  <path d="m3.5 14 4-4 3.5 3.2 2.5-2.2 3 3" stroke="currentColor" stroke-width="1.4"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
               </label>
               <button class="star-orbit-mini" id="compose-feeling-btn" type="button" title="Select feeling tag">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M4.5 7.5h3v4c0 1.4-.9 2.4-2.3 2.8m6.3-6.8h3v4c0 1.4-.9 2.4-2.3 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M4.5 7.5h3v4c0 1.4-.9 2.4-2.3 2.8m6.3-6.8h3v4c0 1.4-.9 2.4-2.3 2.8" stroke="currentColor"
+                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
               </button>
               <button class="star-orbit-mini" id="prompt-inspire-btn" type="button" title="Writing prompt">
-                <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.8a2.1 2.1 0 1 1 3.2 1.8c-.8.5-1.2.9-1.2 1.8m0 2.5h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M8 7.8a2.1 2.1 0 1 1 3.2 1.8c-.8.5-1.2.9-1.2 1.8m0 2.5h.01" stroke="currentColor"
+                    stroke-width="1.4" stroke-linecap="round" />
+                </svg>
               </button>
               <button class="star-orbit-mini" id="compose-city-btn" type="button" title="Origin city">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M14.8 3.6c.8.8.8 2 0 2.8l-5.6 5.6c-.7.7-1.6 1-2.5 1-.7 0-1.3.4-1.7 1-.4.6-1 1-1.8 1 .4-.8.5-1.6.4-2.4-.1-.9.2-1.8.9-2.5l5.6-5.6c.8-.8 2-.8 2.8 0l1.9 1.9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M14.8 3.6c.8.8.8 2 0 2.8l-5.6 5.6c-.7.7-1.6 1-2.5 1-.7 0-1.3.4-1.7 1-.4.6-1 1-1.8 1 .4-.8.5-1.6.4-2.4-.1-.9.2-1.8.9-2.5l5.6-5.6c.8-.8 2-.8 2.8 0l1.9 1.9Z"
+                    stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                </svg>
               </button>
             </div>
 
             <!-- Star Handwritten Content Area -->
             <div class="star-editor">
-              <input
-                id="compose-title"
-                class="star-title-input"
-                type="text"
-                maxlength="120"
-                placeholder="Title"
-                aria-label="Bottle title"
-              />
-              <textarea
-                id="compose-message"
-                class="star-body-input"
-                maxlength="2000"
-                placeholder="Your message belongs here..."
-                aria-label="Bottle message"
-              ></textarea>
+              <input id="compose-title" class="star-title-input" type="text" maxlength="120" placeholder="Title"
+                aria-label="Bottle title" />
+              <textarea id="compose-message" class="star-body-input" maxlength="2000"
+                placeholder="Your message belongs here..." aria-label="Bottle message"></textarea>
               <div id="compose-photo-preview-wrap" class="star-photo-chip hidden">
                 <img id="compose-photo-preview" alt="Attached memory" />
                 <button id="compose-photo-remove" type="button" aria-label="Remove photo">&times;</button>
@@ -382,33 +352,32 @@
         <!-- Visibility Toggle + Release Button (Exact Screen 2 Layout) -->
         <div class="compose-controls">
           <div class="visibility-pill" role="radiogroup" aria-label="Bottle visibility">
-            <button
-              class="vis-option"
-              id="vis-private-btn"
-              data-vis="private"
-              type="button"
-              role="radio"
-              aria-checked="false"
-            >
-              <svg viewBox="0 0 18 18" fill="none"><rect x="3.5" y="8" width="11" height="7.5" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5.8 8V5.8a3.2 3.2 0 0 1 6.4 0V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <button class="vis-option" id="vis-private-btn" data-vis="private" type="button" role="radio"
+              aria-checked="false">
+              <svg viewBox="0 0 18 18" fill="none">
+                <rect x="3.5" y="8" width="11" height="7.5" rx="2" stroke="currentColor" stroke-width="1.4" />
+                <path d="M5.8 8V5.8a3.2 3.2 0 0 1 6.4 0V8" stroke="currentColor" stroke-width="1.4"
+                  stroke-linecap="round" />
+              </svg>
               <span>Private</span>
             </button>
-            <button
-              class="vis-option active"
-              id="vis-ocean-btn"
-              data-vis="ocean"
-              type="button"
-              role="radio"
-              aria-checked="true"
-            >
-              <svg viewBox="0 0 18 18" fill="none"><rect x="3.5" y="8" width="11" height="7.5" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5.8 8V5.8a3.2 3.2 0 0 1 5.9-1.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <button class="vis-option active" id="vis-ocean-btn" data-vis="ocean" type="button" role="radio"
+              aria-checked="true">
+              <svg viewBox="0 0 18 18" fill="none">
+                <rect x="3.5" y="8" width="11" height="7.5" rx="2" stroke="currentColor" stroke-width="1.4" />
+                <path d="M5.8 8V5.8a3.2 3.2 0 0 1 5.9-1.7" stroke="currentColor" stroke-width="1.4"
+                  stroke-linecap="round" />
+              </svg>
               <span>Ocean</span>
               <span class="char-counter" id="compose-counter">0 / 2,000</span>
             </button>
           </div>
 
           <button id="release-bottle-btn" class="ice-cta-btn" type="button">
-            <svg viewBox="0 0 20 20" fill="none"><path d="M17.5 2.5 9.2 10.8m8.3-8.3-5.2 15-3-6.7-6.8-3 15-5.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M17.5 2.5 9.2 10.8m8.3-8.3-5.2 15-3-6.7-6.8-3 15-5.3Z" stroke="currentColor" stroke-width="1.5"
+                stroke-linejoin="round" stroke-linecap="round" />
+            </svg>
             <span>Release</span>
           </button>
         </div>
@@ -426,8 +395,7 @@
             </radialGradient>
             <path
               d="M150 22 C164 22 175 72 193 85 C211 98 265 91 273 108 C281 124 239 157 235 179 C231 201 260 248 247 263 C233 278 183 252 150 252 C117 252 67 278 53 263 C40 248 69 201 65 179 C61 157 19 124 27 108 C35 91 89 98 107 85 C125 72 136 22 150 22 Z"
-              fill="url(#homeBgStarGrad)"
-            />
+              fill="url(#homeBgStarGrad)" />
           </svg>
         </div>
 
@@ -454,10 +422,16 @@
               </div>
               <div class="calendar-nav">
                 <button id="cal-prev-btn" class="cal-nav-btn" type="button" aria-label="Previous month">
-                  <svg viewBox="0 0 16 16" fill="none"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                      stroke-linejoin="round" />
+                  </svg>
                 </button>
                 <button id="cal-next-btn" class="cal-nav-btn" type="button" aria-label="Next month">
-                  <svg viewBox="0 0 16 16" fill="none"><path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                      stroke-linejoin="round" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -487,8 +461,11 @@
         <header class="top-bar">
           <button class="star-back-btn" id="found-back-btn" type="button" aria-label="Back to bottle">
             <svg viewBox="0 0 42 42" fill="none">
-              <path d="M21 4.5 C22.8 4.5 24.4 11.6 26.8 13.3 C29.3 15 36.5 14.2 37.2 16.5 C38 18.8 32 23.3 31.6 26.2 C31.2 29.2 35.4 35.1 33.5 36.6 C31.5 38 25 34.5 21 34.5 C17 34.5 10.5 38 8.5 36.6 C6.6 35.1 10.8 29.2 10.4 26.2 C10 23.3 4 18.8 4.8 16.5 C5.5 14.2 12.7 15 15.2 13.3 C17.6 11.6 19.2 4.5 21 4.5 Z" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.38)" stroke-width="1.2" />
-              <path d="M22.8 16.5 18 21.2l4.8 4.8" stroke="rgba(255,255,255,0.88)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path
+                d="M21 4.5 C22.8 4.5 24.4 11.6 26.8 13.3 C29.3 15 36.5 14.2 37.2 16.5 C38 18.8 32 23.3 31.6 26.2 C31.2 29.2 35.4 35.1 33.5 36.6 C31.5 38 25 34.5 21 34.5 C17 34.5 10.5 38 8.5 36.6 C6.6 35.1 10.8 29.2 10.4 26.2 C10 23.3 4 18.8 4.8 16.5 C5.5 14.2 12.7 15 15.2 13.3 C17.6 11.6 19.2 4.5 21 4.5 Z"
+                fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.38)" stroke-width="1.2" />
+              <path d="M22.8 16.5 18 21.2l4.8 4.8" stroke="rgba(255,255,255,0.88)" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
           <h2 class="top-bar-title">Found at sea</h2>
@@ -497,7 +474,11 @@
 
         <div class="origin-pill-wrap">
           <div class="origin-pill" id="found-origin-pill">
-            <svg class="pin-svg" viewBox="0 0 16 16" fill="none"><path d="M8 1.5A4.25 4.25 0 0 0 3.75 5.75C3.75 8.85 8 14 8 14s4.25-5.15 4.25-8.25A4.25 4.25 0 0 0 8 1.5Zm0 5.75a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z" fill="currentColor"/></svg>
+            <svg class="pin-svg" viewBox="0 0 16 16" fill="none">
+              <path
+                d="M8 1.5A4.25 4.25 0 0 0 3.75 5.75C3.75 8.85 8 14 8 14s4.25-5.15 4.25-8.25A4.25 4.25 0 0 0 8 1.5Zm0 5.75a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"
+                fill="currentColor" />
+            </svg>
             <span id="found-origin-text">Porto · 12 days</span>
           </div>
         </div>
@@ -513,17 +494,18 @@
                   <stop offset="100%" stop-color="#c3a756" />
                 </radialGradient>
                 <clipPath id="foundStarClip">
-                  <path d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z" />
+                  <path
+                    d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z" />
                 </clipPath>
               </defs>
               <circle cx="180" cy="175" r="172" fill="url(#starOuterAura)" />
               <path
                 d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z"
-                fill="url(#starSurfaceFound)"
-              />
+                fill="url(#starSurfaceFound)" />
               <g clip-path="url(#foundStarClip)">
                 <rect x="0" y="185" width="360" height="175" fill="rgba(16, 56, 102, 0.24)" />
-                <path d="M0 185 Q90 179 180 186 T360 185" stroke="rgba(148, 244, 255, 0.72)" stroke-width="2.5" fill="none" />
+                <path d="M0 185 Q90 179 180 186 T360 185" stroke="rgba(148, 244, 255, 0.72)" stroke-width="2.5"
+                  fill="none" />
               </g>
             </svg>
 
@@ -538,19 +520,37 @@
             <!-- Bottom-Right Action Cluster along Star Curve (Matches Screen 4) -->
             <div class="orbit-br-cluster">
               <button class="star-orbit-mini" id="found-photo-btn" type="button" title="View attached memory">
-                <svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="8" r="1.4" fill="currentColor"/><path d="m3.5 14 4-4 3.5 3.2 2.5-2.2 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <rect x="2.5" y="3.5" width="15" height="13" rx="2.2" stroke="currentColor" stroke-width="1.4" />
+                  <circle cx="7" cy="8" r="1.4" fill="currentColor" />
+                  <path d="m3.5 14 4-4 3.5 3.2 2.5-2.2 3 3" stroke="currentColor" stroke-width="1.4"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
               </button>
               <button class="star-orbit-mini" id="found-bookmark-btn" type="button" title="Save to Home">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M5 3.5h10a1 1 0 0 1 1 1v12.5l-6-3.8-6 3.8V4.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M5 3.5h10a1 1 0 0 1 1 1v12.5l-6-3.8-6 3.8V4.5a1 1 0 0 1 1-1Z" stroke="currentColor"
+                    stroke-width="1.4" stroke-linejoin="round" />
+                </svg>
               </button>
               <button class="star-orbit-mini" id="found-flag-btn" type="button" title="Hide or report bottle">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M4.5 17V3.5m0 0h9l-1.8 3.2 1.8 3.3h-9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M4.5 17V3.5m0 0h9l-1.8 3.2 1.8 3.3h-9" stroke="currentColor" stroke-width="1.4"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
               </button>
               <button class="star-orbit-mini" id="found-toss-btn" type="button" title="Toss back to sea & find another">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M3 7.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0M3 12.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M3 7.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0M3 12.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
               </button>
               <button class="star-orbit-btn orbit-reply-cta" id="found-reply-btn" type="button" title="Reply to bottle">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M13.8 3.2a2.1 2.1 0 0 1 3 3L7.2 15.8 3 17l1.2-4.2 9.6-9.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M13.8 3.2a2.1 2.1 0 0 1 3 3L7.2 15.8 3 17l1.2-4.2 9.6-9.6Z" stroke="currentColor"
+                    stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
               </button>
             </div>
           </div>
@@ -562,8 +562,11 @@
         <header class="top-bar">
           <button class="star-back-btn" id="reply-back-btn" type="button" aria-label="Back to bottle">
             <svg viewBox="0 0 42 42" fill="none">
-              <path d="M21 4.5 C22.8 4.5 24.4 11.6 26.8 13.3 C29.3 15 36.5 14.2 37.2 16.5 C38 18.8 32 23.3 31.6 26.2 C31.2 29.2 35.4 35.1 33.5 36.6 C31.5 38 25 34.5 21 34.5 C17 34.5 10.5 38 8.5 36.6 C6.6 35.1 10.8 29.2 10.4 26.2 C10 23.3 4 18.8 4.8 16.5 C5.5 14.2 12.7 15 15.2 13.3 C17.6 11.6 19.2 4.5 21 4.5 Z" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.38)" stroke-width="1.2" />
-              <path d="M22.8 16.5 18 21.2l4.8 4.8" stroke="rgba(255,255,255,0.88)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path
+                d="M21 4.5 C22.8 4.5 24.4 11.6 26.8 13.3 C29.3 15 36.5 14.2 37.2 16.5 C38 18.8 32 23.3 31.6 26.2 C31.2 29.2 35.4 35.1 33.5 36.6 C31.5 38 25 34.5 21 34.5 C17 34.5 10.5 38 8.5 36.6 C6.6 35.1 10.8 29.2 10.4 26.2 C10 23.3 4 18.8 4.8 16.5 C5.5 14.2 12.7 15 15.2 13.3 C17.6 11.6 19.2 4.5 21 4.5 Z"
+                fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.38)" stroke-width="1.2" />
+              <path d="M22.8 16.5 18 21.2l4.8 4.8" stroke="rgba(255,255,255,0.88)" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
           <h2 class="top-bar-title" id="reply-header-title">Reply to Fern</h2>
@@ -576,10 +579,7 @@
             <svg viewBox="0 0 180 175" fill="none">
               <path
                 d="M90 12 C98 12 104 42 115 50 C126 58 158 54 163 64 C168 74 142 94 140 108 C137 122 155 150 147 159 C139 168 110 152 90 152 C70 152 41 168 33 159 C25 150 43 122 40 108 C38 94 12 74 17 64 C22 54 54 58 65 50 C76 42 82 12 90 12 Z"
-                fill="rgba(168, 192, 224, 0.24)"
-                stroke="rgba(255, 255, 255, 0.2)"
-                stroke-width="1"
-              />
+                fill="rgba(168, 192, 224, 0.24)" stroke="rgba(255, 255, 255, 0.2)" stroke-width="1" />
             </svg>
             <div class="ghost-original-text">
               <span class="ghost-title" id="reply-original-snippet">For the days in between.</span>
@@ -597,42 +597,53 @@
                   <stop offset="100%" stop-color="#c3a756" />
                 </radialGradient>
                 <clipPath id="replyStarClip">
-                  <path d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z" />
+                  <path
+                    d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z" />
                 </clipPath>
               </defs>
               <circle cx="180" cy="175" r="172" fill="url(#starOuterAura)" />
               <path
                 d="M180 28 C196 28 208 86 229 101 C250 116 312 108 322 127 C331 146 282 184 277 210 C272 236 306 290 291 307 C275 324 218 294 180 294 C142 294 85 324 69 307 C54 290 88 236 83 210 C78 184 29 146 38 127 C48 108 110 116 131 101 C152 86 164 28 180 28 Z"
-                fill="url(#starSurfaceReply)"
-              />
+                fill="url(#starSurfaceReply)" />
               <g clip-path="url(#replyStarClip)">
                 <rect x="0" y="185" width="360" height="175" fill="rgba(16, 56, 102, 0.24)" />
-                <path d="M0 185 Q90 179 180 186 T360 185" stroke="rgba(148, 244, 255, 0.72)" stroke-width="2.5" fill="none" />
+                <path d="M0 185 Q90 179 180 186 T360 185" stroke="rgba(148, 244, 255, 0.72)" stroke-width="2.5"
+                  fill="none" />
               </g>
             </svg>
 
             <div class="star-editor reply-editor">
-              <textarea
-                id="reply-message"
-                class="star-body-input reply-body-input"
-                maxlength="2000"
-                placeholder="Your reply..."
-                aria-label="Your reply"
-              ></textarea>
+              <textarea id="reply-message" class="star-body-input reply-body-input" maxlength="2000"
+                placeholder="Your reply..." aria-label="Your reply"></textarea>
             </div>
 
             <div class="orbit-br-cluster reply-br-cluster">
               <span class="star-orbit-mini static-icon" title="Original bottle attached">
-                <svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="8" r="1.4" fill="currentColor"/><path d="m3.5 14 4-4 3.5 3.2 2.5-2.2 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <rect x="2.5" y="3.5" width="15" height="13" rx="2.2" stroke="currentColor" stroke-width="1.4" />
+                  <circle cx="7" cy="8" r="1.4" fill="currentColor" />
+                  <path d="m3.5 14 4-4 3.5 3.2 2.5-2.2 3 3" stroke="currentColor" stroke-width="1.4"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
               </span>
               <span class="star-orbit-mini static-icon">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M5 3.5h10a1 1 0 0 1 1 1v12.5l-6-3.8-6 3.8V4.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M5 3.5h10a1 1 0 0 1 1 1v12.5l-6-3.8-6 3.8V4.5a1 1 0 0 1 1-1Z" stroke="currentColor"
+                    stroke-width="1.4" stroke-linejoin="round" />
+                </svg>
               </span>
               <span class="star-orbit-mini static-icon">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M3 7.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0M3 12.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M3 7.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0M3 12.5c1.8-1.4 3.4-1.4 5.2 0s3.4 1.4 5.2 0 2.4-1 3.6 0"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
               </span>
               <button class="star-orbit-btn" id="reply-focus-btn" type="button" aria-label="Focus reply input">
-                <svg viewBox="0 0 20 20" fill="none"><path d="M13.8 3.2a2.1 2.1 0 0 1 3 3L7.2 15.8 3 17l1.2-4.2 9.6-9.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M13.8 3.2a2.1 2.1 0 0 1 3 3L7.2 15.8 3 17l1.2-4.2 9.6-9.6Z" stroke="currentColor"
+                    stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
               </button>
             </div>
 
@@ -642,7 +653,10 @@
 
         <div class="compose-controls reply-controls">
           <button id="send-reply-btn" class="ice-cta-btn" type="button">
-            <svg viewBox="0 0 20 20" fill="none"><path d="M17.5 2.5 9.2 10.8m8.3-8.3-5.2 15-3-6.7-6.8-3 15-5.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M17.5 2.5 9.2 10.8m8.3-8.3-5.2 15-3-6.7-6.8-3 15-5.3Z" stroke="currentColor" stroke-width="1.5"
+                stroke-linejoin="round" stroke-linecap="round" />
+            </svg>
             <span>Send back</span>
           </button>
           <p class="privacy-caption">Only sender can read this</p>
@@ -650,7 +664,8 @@
       </section>
 
       <!-- BOTTLE DETAIL & PRIVATE REPLIES MODAL SHEET -->
-      <div id="detail-modal" class="glass-modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+      <div id="detail-modal" class="glass-modal hidden" role="dialog" aria-modal="true"
+        aria-labelledby="detail-modal-title">
         <div class="glass-modal-card">
           <div class="modal-header">
             <div>
@@ -664,7 +679,8 @@
       </div>
 
       <!-- TRAVELER SWITCHER MODAL (Mobile & Desktop) -->
-      <div id="traveler-modal" class="glass-modal hidden" role="dialog" aria-modal="true" aria-labelledby="traveler-modal-title">
+      <div id="traveler-modal" class="glass-modal hidden" role="dialog" aria-modal="true"
+        aria-labelledby="traveler-modal-title">
         <div class="glass-modal-card small">
           <div class="modal-header">
             <div>
@@ -672,6 +688,21 @@
               <h3 class="modal-title" id="traveler-modal-title">Who is at the shore?</h3>
             </div>
             <button id="traveler-modal-close" class="modal-close-btn" type="button" aria-label="Close">&times;</button>
+          </div>
+          <div id="firebase-auth-section" class="auth-section hidden">
+            <div class="auth-status-row">
+              <span id="auth-status-text" class="auth-status-text">Guest at sea</span>
+              <button id="auth-signout-btn" class="auth-signout-btn hidden" type="button">Sign out</button>
+            </div>
+            <div id="auth-form-fields" class="auth-form-fields">
+              <input id="auth-email" type="email" placeholder="Email" autocomplete="email" />
+              <input id="auth-password" type="password" placeholder="Password (6+ chars)" autocomplete="current-password" />
+              <div class="auth-btn-row">
+                <button id="auth-signin-btn" type="button" class="ice-cta-btn compact">Sign in</button>
+                <button id="auth-signup-btn" type="button" class="auth-secondary-btn">Sign up</button>
+              </div>
+              <button id="auth-google-btn" type="button" class="auth-google-btn">Continue with Google</button>
+            </div>
           </div>
           <div id="modal-traveler-list" class="traveler-modal-list"></div>
           <form id="new-traveler-form" class="new-traveler-form">
@@ -689,21 +720,32 @@
       <nav class="bottom-nav" aria-label="Primary Navigation">
         <button class="nav-item" id="nav-home" data-tab="home" type="button">
           <span class="nav-pill">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M4.5 10.5 12 4l7.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19v-8.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 10.5 12 4l7.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19v-8.5Z"
+                stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            </svg>
             <span class="nav-label">Home</span>
           </span>
         </button>
 
         <button class="nav-item active" id="nav-ocean" data-tab="ocean" type="button">
           <span class="nav-pill">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M4 8.5c2.2-1.6 4.2-1.6 6.4 0s4.2 1.6 6.4 0 2-.9 3.2 0M4 12.5c2.2-1.6 4.2-1.6 6.4 0s4.2 1.6 6.4 0 2-.9 3.2 0M4 16.5c2.2-1.6 4.2-1.6 6.4 0s4.2 1.6 6.4 0 2-.9 3.2 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 8.5c2.2-1.6 4.2-1.6 6.4 0s4.2 1.6 6.4 0 2-.9 3.2 0M4 12.5c2.2-1.6 4.2-1.6 6.4 0s4.2 1.6 6.4 0 2-.9 3.2 0M4 16.5c2.2-1.6 4.2-1.6 6.4 0s4.2 1.6 6.4 0 2-.9 3.2 0"
+                stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
             <span class="nav-label">Ocean</span>
           </span>
         </button>
 
         <button class="nav-item" id="nav-explore" data-tab="explore" type="button">
           <span class="nav-pill">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="m14.8 9.2-1.8 4.4-4.4 1.8 1.8-4.4 4.4-1.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6" />
+              <path d="m14.8 9.2-1.8 4.4-4.4 1.8 1.8-4.4 4.4-1.8Z" stroke="currentColor" stroke-width="1.5"
+                stroke-linejoin="round" />
+            </svg>
             <span class="nav-label">Explore</span>
           </span>
         </button>
@@ -712,7 +754,9 @@
   </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="./app.js"></script>
 </body>
+
 </html>
